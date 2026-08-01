@@ -1,0 +1,82 @@
+"use client";
+
+import Link from "next/link";
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
+
+export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app" }) {
+  if (variant === "app") {
+    return (
+      <header className="h-14 border-b border-card-border bg-card/80 backdrop-blur sticky top-0 z-50">
+        <div className="h-full px-4 flex items-center justify-between max-w-[1600px] mx-auto">
+          <div className="flex items-center gap-8">
+            <Link href="/">
+              <Logo />
+            </Link>
+            <nav className="hidden md:flex items-center gap-1 text-sm">
+              <Link href="/dashboard" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
+                Dashboard
+              </Link>
+              <Link href="/trade" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
+                Trade
+              </Link>
+              <Link href="/deposit" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
+                Deposit
+              </Link>
+              <Link href="/dashboard" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
+                Portfolio
+              </Link>
+            </nav>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-4 text-sm mr-2">
+              <div className="text-right">
+                <div className="text-xs text-muted">Equity</div>
+                <div className="font-mono font-medium">$128,450.32</div>
+              </div>
+              <div className="text-right">
+                <div className="text-xs text-muted">Buying Power</div>
+                <div className="font-mono font-medium text-success">$84,210.00</div>
+              </div>
+            </div>
+            <ThemeToggle />
+            <div className="w-8 h-8 rounded-full bg-accent/20 text-accent flex items-center justify-center text-sm font-semibold">
+              T
+            </div>
+          </div>
+        </div>
+      </header>
+    );
+  }
+
+  return (
+    <header className="h-16 border-b border-card-border/60 bg-background/80 backdrop-blur sticky top-0 z-50">
+      <div className="h-full px-6 flex items-center justify-between max-w-6xl mx-auto">
+        <Link href="/">
+          <Logo />
+        </Link>
+        <nav className="hidden md:flex items-center gap-8 text-sm text-muted">
+          <Link href="#features" className="hover:text-foreground transition">Markets</Link>
+          <Link href="#features" className="hover:text-foreground transition">Pricing</Link>
+          <Link href="#features" className="hover:text-foreground transition">About</Link>
+          <Link href="#features" className="hover:text-foreground transition">Support</Link>
+        </nav>
+        <div className="flex items-center gap-3">
+          <ThemeToggle />
+          <Link
+            href="/login"
+            className="text-sm text-muted hover:text-foreground transition hidden sm:block"
+          >
+            Log in
+          </Link>
+          <Link
+            href="/signup"
+            className="text-sm font-medium bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg transition"
+          >
+            Create Account
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}

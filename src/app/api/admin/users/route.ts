@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin, logAdminActivity } from "@/lib/admin-auth";
+
+export async function GET(req: NextRequest) {
+  const result = await requireAdmin(req);
+  if ("error" in result && result.error) return result.error;
+
+  const { searchParams } = new URL(req.url);
+  const q = searchParams.get("q") || "";
+  const status = searchParams.get("status"); // active | disabled | all
+  const page = Math.max(1, parseInt(searchParams.get("page") || "1"));
+  const limit = Math.min(50, parseInt(searchParams.get("limit") || "20"));
+  const skip = (page - 1) * limit;
+
+  const where: Record<string, unknown> = {};
+  if (q) {
+    where.OR = [
+      { email: { contains: q } },
+      { fullName: { contains: q } },
+      { username: { contains: q } },
+      { phone: { contains: q } },
+    ];
+  }
+  if (status === "active") where.isActive = true;
+  if (status === "disabled") where.isActive = false;
+
+  const [users, total] = await Promise.all([
+    prisma.user.findMany({
+      where,
+      select: {
+        id: true,
+        email: true,
+        phone: true,
+        country: true,
+        fullName: true,
+        username: true,
+        isVerified: true,
+        isActive: true,
+        balance: true,
+        createdAt: true,
+        lastLoginAt: true,
+        _count: { select: { deposits: true, withdrawals: true, trades: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: limit,
+    }),
+    prisma.user.count({ where }),
+  ]);
+
+  return NextResponse.json({ users, total, page, limit });
+}
+
+export async function PATCH(req: NextRequest) {
+  const result = await requireAdmin(req);
+  if ("error" in result && result.error) return result.error;
+  const { admin } = result as { admin: { id: string } };
+
+  const body = await req.json();
+  const { userId, isActive } = body;
+  if (!userId || typeof isActive !== "boolean") {
+    return NextResponse.json({ error: "userId and isActive required" }, { status: 400 });
+  }
+
+  const user = await prisma.user.update({
+    where: { id: userId },
+    data: { isActive },
+  });
+
+  await logAdminActivity(
+    admin.id,
+    isActive ? "USER_ENABLE" : "USER_DISABLE",
+    `User ${user.email} (${userId})`
+  );
+
+  return NextResponse.json({ success: true, user: { id: user.id, isActive: user.isActive } });
+}
