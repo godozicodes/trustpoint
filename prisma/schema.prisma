@@ -3,21 +3,21 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("NEON_URL")
 }
 
 // ─── Admins ───────────────────────────────────────────────
 model Admin {
-  id           String   @id @default(cuid())
-  email        String   @unique
+  id           String             @id @default(cuid())
+  email        String             @unique
   passwordHash String
   name         String
-  role         String   @default("admin") // superadmin | admin | support
-  isActive     Boolean  @default(true)
+  role         String             @default("admin") // superadmin | admin | support
+  isActive     Boolean            @default(true)
   lastLoginAt  DateTime?
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   activityLogs AdminActivityLog[]
 }
 
@@ -49,13 +49,13 @@ model User {
   updatedAt     DateTime  @updatedAt
   lastLoginAt   DateTime?
 
-  otps          OtpCode[]
-  deposits      Deposit[]
-  withdrawals   Withdrawal[]
-  trades        Trade[]
-  sessions      UserSession[]
+  otps           OtpCode[]
+  deposits       Deposit[]
+  withdrawals    Withdrawal[]
+  trades         Trade[]
+  sessions       UserSession[]
   supportTickets SupportTicket[]
-  messages      ChatMessage[]
+  messages       ChatMessage[]
 }
 
 model OtpCode {
@@ -65,7 +65,7 @@ model OtpCode {
   email     String?
   phone     String?
   code      String
-  purpose   String   // signup | login | reset | withdraw
+  purpose   String // signup | login | reset | withdraw
   expiresAt DateTime
   used      Boolean  @default(false)
   createdAt DateTime @default(now())
@@ -84,75 +84,75 @@ model UserSession {
 
 // ─── Deposit Methods (admin-controlled) ───────────────────
 model DepositMethod {
-  id              String   @id @default(cuid())
-  name            String   // Bitcoin, USDT TRC20, etc.
-  slug            String   @unique // btc, usdt-trc20, etc.
-  network         String?  // TRC20, ERC20, Solana, Bitcoin
-  symbol          String   // BTC, USDT, ETH, SOL, USDC
-  walletAddress   String?  // Admin sets this — NEVER hardcoded in frontend
-  minDeposit      Float    @default(10)
-  confirmationTime String  @default("1-3 confirmations")
-  isEnabled       Boolean  @default(true)
-  isRecommended   Boolean  @default(false)
-  sortOrder       Int      @default(0)
-  description     String?
-  logoUrl         String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  deposits        Deposit[]
+  id               String    @id @default(cuid())
+  name             String // Bitcoin, USDT TRC20, etc.
+  slug             String    @unique // btc, usdt-trc20, etc.
+  network          String? // TRC20, ERC20, Solana, Bitcoin
+  symbol           String // BTC, USDT, ETH, SOL, USDC
+  walletAddress    String? // Admin sets this — NEVER hardcoded in frontend
+  minDeposit       Float     @default(10)
+  confirmationTime String    @default("1-3 confirmations")
+  isEnabled        Boolean   @default(true)
+  isRecommended    Boolean   @default(false)
+  sortOrder        Int       @default(0)
+  description      String?
+  logoUrl          String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deposits         Deposit[]
 }
 
 model Deposit {
-  id              String   @id @default(cuid())
-  userId          String
-  user            User     @relation(fields: [userId], references: [id])
-  methodId        String
-  method          DepositMethod @relation(fields: [methodId], references: [id])
-  amount          Float
-  txid            String?
-  status          String   @default("pending") // pending | confirming | completed | failed | rejected
-  adminNote       String?
+  id                String        @id @default(cuid())
+  userId            String
+  user              User          @relation(fields: [userId], references: [id])
+  methodId          String
+  method            DepositMethod @relation(fields: [methodId], references: [id])
+  amount            Float
+  txid              String?
+  status            String        @default("pending") // pending | confirming | completed | failed | rejected
+  adminNote         String?
   walletAddressUsed String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  completedAt     DateTime?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  completedAt       DateTime?
 }
 
 // ─── Withdrawals ──────────────────────────────────────────
 model WithdrawalMethod {
-  id           String   @id @default(cuid())
-  name         String
-  slug         String   @unique
-  network      String?
-  symbol       String
-  minAmount    Float    @default(20)
-  fee          Float    @default(0)
-  feeType      String   @default("fixed") // fixed | percent
-  processingTime String @default("24-48 hours")
-  isEnabled    Boolean  @default(true)
-  sortOrder    Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  withdrawals  Withdrawal[]
+  id             String       @id @default(cuid())
+  name           String
+  slug           String       @unique
+  network        String?
+  symbol         String
+  minAmount      Float        @default(20)
+  fee            Float        @default(0)
+  feeType        String       @default("fixed") // fixed | percent
+  processingTime String       @default("24-48 hours")
+  isEnabled      Boolean      @default(true)
+  sortOrder      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  withdrawals    Withdrawal[]
 }
 
 model Withdrawal {
-  id            String   @id @default(cuid())
-  userId        String
-  user          User     @relation(fields: [userId], references: [id])
-  methodId      String
-  method        WithdrawalMethod @relation(fields: [methodId], references: [id])
-  amount        Float
-  fee           Float    @default(0)
-  netAmount     Float
-  destination   String   // wallet address or payment details
-  status        String   @default("pending") // pending | processing | approved | completed | rejected
-  txid          String?
-  adminNote     String?
-  processedBy   String?  // admin id
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  completedAt   DateTime?
+  id          String           @id @default(cuid())
+  userId      String
+  user        User             @relation(fields: [userId], references: [id])
+  methodId    String
+  method      WithdrawalMethod @relation(fields: [methodId], references: [id])
+  amount      Float
+  fee         Float            @default(0)
+  netAmount   Float
+  destination String // wallet address or payment details
+  status      String           @default("pending") // pending | processing | approved | completed | rejected
+  txid        String?
+  adminNote   String?
+  processedBy String? // admin id
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  completedAt DateTime?
 }
 
 // ─── Trading ──────────────────────────────────────────────
@@ -161,7 +161,7 @@ model Trade {
   userId    String
   user      User     @relation(fields: [userId], references: [id])
   symbol    String
-  side      String   // buy | sell
+  side      String // buy | sell
   quantity  Float
   price     Float
   total     Float
@@ -171,40 +171,40 @@ model Trade {
 
 // ─── Support ──────────────────────────────────────────────
 model SupportWorker {
-  id        String   @id @default(cuid())
+  id        String          @id @default(cuid())
   name      String
-  email     String   @unique
-  role      String   @default("agent") // agent | supervisor
-  isActive  Boolean  @default(true)
+  email     String          @unique
+  role      String          @default("agent") // agent | supervisor
+  isActive  Boolean         @default(true)
   whatsapp  String?
-  createdAt DateTime @default(now())
+  createdAt DateTime        @default(now())
   tickets   SupportTicket[]
 }
 
 model SupportTicket {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  workerId    String?
-  worker      SupportWorker? @relation(fields: [workerId], references: [id])
-  subject     String?
-  status      String   @default("open") // open | assigned | resolved | closed
-  priority    String   @default("normal")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  messages    ChatMessage[]
+  id        String         @id @default(cuid())
+  userId    String
+  user      User           @relation(fields: [userId], references: [id])
+  workerId  String?
+  worker    SupportWorker? @relation(fields: [workerId], references: [id])
+  subject   String?
+  status    String         @default("open") // open | assigned | resolved | closed
+  priority  String         @default("normal")
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  messages  ChatMessage[]
 }
 
 model ChatMessage {
-  id        String   @id @default(cuid())
+  id        String         @id @default(cuid())
   ticketId  String?
   ticket    SupportTicket? @relation(fields: [ticketId], references: [id])
   userId    String?
-  user      User?    @relation(fields: [userId], references: [id])
-  sender    String   // user | ai | agent | system
+  user      User?          @relation(fields: [userId], references: [id])
+  sender    String // user | ai | agent | system
   content   String
-  isAi      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  isAi      Boolean        @default(false)
+  createdAt DateTime       @default(now())
 }
 
 // ─── Platform Settings (key-value) ────────────────────────

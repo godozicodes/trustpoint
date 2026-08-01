@@ -28,12 +28,13 @@ cd trustpoint
 npm install
 
 # Configure secrets before seeding
+export NEON_URL="postgresql://..."
 export ADMIN_SEED_PASSWORD="replace-with-a-strong-password"
 export ADMIN_JWT_SECRET="replace-with-a-long-random-secret"
 export USER_JWT_SECRET="replace-with-a-different-long-random-secret"
 
-# Create DB tables + seed admin + payment methods
-npx prisma db push
+# Apply DB migrations + seed admin + payment methods
+npx prisma migrate deploy
 npx tsx prisma/seed.ts
 
 npm run dev
@@ -57,19 +58,19 @@ to use a different address. No default password is stored in the repository.
 
 ## Database and deployment
 
-SQLite by default (`prisma/dev.db`) for easy local development.
-Schema is in `prisma/schema.prisma`.
+TrustPoint uses managed PostgreSQL through Neon. The Prisma schema is in
+`prisma/schema.prisma`, and deployment migrations are stored in
+`prisma/migrations`.
 
-**Do not use SQLite for a Vercel production deployment.** Vercel functions do not
-provide durable local database storage. Configure a managed PostgreSQL database,
-change the Prisma datasource provider to `postgresql`, run the schema migration,
-and set `DATABASE_URL` in Vercel before enabling real user accounts.
+The Vercel Neon integration supplies `NEON_URL` to Production and Preview.
+`npm run build` applies pending migrations before building the Next.js app.
 
 ## Scripts
 
 | Command | Description |
 |---------|-------------|
 | `npm run dev` | Start Next.js |
+| `npm run db:migrate` | Apply committed migrations |
 | `npm run db:push` | Sync schema to DB |
 | `npm run db:seed` | Seed admin + methods |
 | `npm run db:setup` | push + seed |
