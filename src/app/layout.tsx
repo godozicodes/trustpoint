@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Trustpoint — Trade with confidence",
+  title: "Trustpoint — Markets and account funding",
   description:
-    "Institutional-grade trading platform for stocks, options, futures & crypto.",
+    "A focused account dashboard for live market research, deposits, withdrawals, and verified activity.",
 };
 
 export default function RootLayout({

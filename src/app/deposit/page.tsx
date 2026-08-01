@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Navbar } from "@/components/Navbar";
+import { AppShell } from "@/components/AppShell";
 
 type Method = {
   id: string;
@@ -121,9 +121,7 @@ export default function DepositPage() {
   const isPaypal = selected?.slug === "paypal";
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar variant="app" />
-
+    <AppShell>
       <main className="max-w-lg mx-auto px-4 py-8 pb-24">
         {toast && (
           <div className="mb-4 bg-accent/10 border border-accent/30 text-accent text-sm rounded-xl px-4 py-3">
@@ -377,6 +375,6 @@ export default function DepositPage() {
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }

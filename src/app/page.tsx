@@ -1,19 +1,27 @@
 import Link from "next/link";
 import { Navbar } from "@/components/Navbar";
+import { TradingViewWidget } from "@/components/TradingViewWidget";
 
-const tickers = [
-  { symbol: "AAPL", price: "214.32", change: "+1.24%", up: true },
-  { symbol: "TSLA", price: "248.91", change: "-0.87%", up: false },
-  { symbol: "BTC", price: "67,420", change: "+2.14%", up: true },
-  { symbol: "ETH", price: "3,412", change: "+1.56%", up: true },
-  { symbol: "ES", price: "5,842.25", change: "+0.32%", up: true },
-  { symbol: "EUR/USD", price: "1.0842", change: "-0.05%", up: false },
-];
+const tickerConfig = {
+  symbols: [
+    { proName: "BITSTAMP:BTCUSD", title: "Bitcoin" },
+    { proName: "BITSTAMP:ETHUSD", title: "Ethereum" },
+    { proName: "FX:EURUSD", title: "EUR / USD" },
+    { proName: "NASDAQ:AAPL", title: "Apple" },
+    { proName: "NASDAQ:NVDA", title: "NVIDIA" },
+    { proName: "FOREXCOM:SPXUSD", title: "S&P 500" },
+  ],
+  showSymbolLogo: true,
+  isTransparent: true,
+  displayMode: "adaptive",
+  colorTheme: "dark",
+  locale: "en",
+};
 
 const features = [
   {
-    title: "Advanced Charting",
-    desc: "TradingView-grade charts with 100+ indicators, drawings, and multi-timeframe analysis.",
+    title: "Live Market Charts",
+    desc: "Research crypto, forex, equities and indices with interactive TradingView market widgets.",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <path d="M3 3v18h18" />
@@ -22,8 +30,8 @@ const features = [
     ),
   },
   {
-    title: "Ultra-low Latency",
-    desc: "Direct market access and co-located infrastructure for professional execution speed.",
+    title: "Clear Account Activity",
+    desc: "See submitted deposits, withdrawal requests and recorded account events in one focused workspace.",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <circle cx="12" cy="12" r="10" />
@@ -32,8 +40,8 @@ const features = [
     ),
   },
   {
-    title: "Multi-Asset Access",
-    desc: "Stocks, options, futures, forex and crypto — all in one unified account and terminal.",
+    title: "Multi-Market Research",
+    desc: "Move between crypto, forex, major stocks and global indices without leaving your dashboard.",
     icon: (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
         <circle cx="12" cy="12" r="10" />
@@ -55,13 +63,13 @@ export default function LandingPage() {
         </div>
 
         <h1 className="relative text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight max-w-3xl leading-[1.1]">
-          Trade with confidence.
+          Markets, funds, clarity.
           <br />
-          <span className="text-muted">Built for serious traders.</span>
+          <span className="text-muted">One focused workspace.</span>
         </h1>
         <p className="relative mt-6 text-lg text-muted max-w-xl">
-          Stocks, options, futures & crypto with institutional-grade tools,
-          bank-level security, and zero compromises.
+          Follow live markets, manage account funding and keep a clear record
+          of every verified account event.
         </p>
         <div className="relative mt-10 flex flex-col sm:flex-row gap-3">
           <Link
@@ -79,17 +87,9 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Ticker */}
-      <div className="border-y border-card-border bg-card/50 overflow-hidden">
-        <div className="flex gap-10 py-3 px-6 text-sm font-mono whitespace-nowrap">
-          {tickers.map((t) => (
-            <div key={t.symbol} className="flex items-center gap-3">
-              <span className="text-muted">{t.symbol}</span>
-              <span className="font-medium">{t.price}</span>
-              <span className={t.up ? "text-success" : "text-danger"}>{t.change}</span>
-            </div>
-          ))}
-        </div>
+      {/* Live market ticker */}
+      <div className="h-[74px] overflow-hidden border-y border-card-border bg-[#0b0e11]">
+        <TradingViewWidget title="Live market ticker" script="ticker-tape" config={tickerConfig} />
       </div>
 
       {/* Features */}
@@ -113,13 +113,13 @@ export default function LandingPage() {
       {/* Trust bar */}
       <div className="border-t border-card-border py-8">
         <div className="max-w-6xl mx-auto px-6 flex flex-wrap justify-center gap-x-10 gap-y-3 text-sm text-muted">
-          <span>Bank-level encryption</span>
+          <span>Protected account sessions</span>
           <span>•</span>
-          <span>Regulated</span>
+          <span>Verified account activity</span>
           <span>•</span>
-          <span>2FA ready</span>
+          <span>Admin-reviewed funding</span>
           <span>•</span>
-          <span>99.99% uptime</span>
+          <span>Live third-party market widgets</span>
         </div>
       </div>
 

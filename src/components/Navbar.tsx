@@ -35,12 +35,12 @@ export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app
             <Link href="/">
               <Logo />
             </Link>
-            <nav className="hidden md:flex items-center gap-1 text-sm">
+            <nav className="hidden lg:flex items-center gap-1 text-sm">
               <Link href="/dashboard" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
                 Dashboard
               </Link>
               <Link href="/trade" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
-                Trade
+                Markets
               </Link>
               <Link href="/deposit" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
                 Deposit
@@ -62,7 +62,8 @@ export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app
             <ThemeToggle />
             <button
               onClick={logout}
-              title="Log out"
+              title="Log out of Trustpoint"
+              aria-label="Log out of Trustpoint"
               className="w-8 h-8 rounded-full bg-accent/20 text-accent flex items-center justify-center text-sm font-semibold"
             >
               {user?.fullName?.charAt(0).toUpperCase() || "T"}

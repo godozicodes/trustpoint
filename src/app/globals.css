@@ -44,6 +44,19 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+a {
+  touch-action: manipulation;
+}
+
 /* Custom scrollbar for terminal feel */
 ::-webkit-scrollbar {
   width: 6px;
