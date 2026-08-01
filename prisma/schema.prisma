@@ -177,7 +177,7 @@ model SupportWorker {
   email     String          @unique
   role      String          @default("agent") // agent | supervisor
   isActive  Boolean         @default(true)
-  whatsapp  String?
+  telegram  String?
   createdAt DateTime        @default(now())
   tickets   SupportTicket[]
 }

@@ -6,7 +6,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 const labels: Record<string, string> = {
   platform_name: "Platform name",
   support_email: "Support email",
-  support_whatsapp: "Support WhatsApp",
+  support_telegram: "Support Telegram username or link",
   maintenance_mode: "Maintenance mode (true/false)",
   min_trade_amount: "Minimum trade amount",
 };

@@ -6,7 +6,7 @@ type SupportConfig = {
   enabled: boolean;
   welcomeMessage: string;
   supportEmail: string;
-  supportWhatsapp: string;
+  supportTelegram: string;
 };
 
 type Message = { id: number; sender: "assistant" | "user"; text: string };
@@ -15,11 +15,11 @@ const quickHelp = ["Deposit help", "Withdrawal help", "Account help", "Talk to c
 
 function getAutomatedReply(message: string) {
   const value = message.toLowerCase();
-  if (value.includes("paypal")) return "For a PayPal deposit, customer care must provide the current payment instructions. Use the WhatsApp or email option below.";
+  if (value.includes("paypal")) return "For a PayPal deposit, customer care must provide the current payment instructions. Use the Telegram or email option below.";
   if (value.includes("deposit")) return "Open Deposit, choose an enabled method, copy the displayed address, and submit your amount plus transaction reference. Never send funds when an address is not configured.";
   if (value.includes("withdraw")) return "Open Withdraw, choose a method, enter the amount and destination, then submit the request. You can follow its review status in your withdrawal history.";
   if (value.includes("login") || value.includes("account") || value.includes("password")) return "For account access, confirm you are using the email entered during signup. If you still cannot sign in, contact customer care below.";
-  if (value.includes("human") || value.includes("agent") || value.includes("customer care") || value.includes("support")) return "Choose WhatsApp or email below to continue with a customer-care worker.";
+  if (value.includes("human") || value.includes("agent") || value.includes("customer care") || value.includes("support")) return "Choose Telegram or email below to continue with a customer-care worker.";
   return "I can help with deposits, withdrawals and account access. For anything else, choose a customer-care contact below.";
 }
 
@@ -45,10 +45,13 @@ export function SupportWidget() {
     return () => window.removeEventListener("trustpoint:open-support", openSupport);
   }, []);
 
-  const whatsappUrl = useMemo(() => {
-    const number = config?.supportWhatsapp.replace(/\D/g, "") || "";
-    return number ? `https://wa.me/${number}?text=${encodeURIComponent("Hello Trustpoint customer care, I need assistance.")}` : "";
-  }, [config?.supportWhatsapp]);
+  const telegramUrl = useMemo(() => {
+    const value = config?.supportTelegram.trim() || "";
+    if (!value) return "";
+    if (/^https:\/\/t\.me\/[A-Za-z0-9_/?=&-]+$/i.test(value)) return value;
+    const username = value.replace(/^@/, "").replace(/^t\.me\//i, "");
+    return /^[A-Za-z0-9_]{5,32}$/.test(username) ? `https://t.me/${username}` : "";
+  }, [config?.supportTelegram]);
 
   const send = (event: FormEvent, preset?: string) => {
     event.preventDefault();
@@ -89,10 +92,10 @@ export function SupportWidget() {
 
           <div className="border-t border-card-border bg-card p-3">
             <div className="mb-2 flex gap-2">
-              {whatsappUrl && <a href={whatsappUrl} target="_blank" rel="noreferrer" className="flex-1 rounded-lg bg-[#25D366] px-3 py-2 text-center text-xs font-semibold text-white">WhatsApp</a>}
+              {telegramUrl && <a href={telegramUrl} target="_blank" rel="noreferrer" className="flex-1 rounded-lg bg-[#229ED9] px-3 py-2 text-center text-xs font-semibold text-white">Telegram</a>}
               {config?.supportEmail && <a href={`mailto:${config.supportEmail}`} className="flex-1 rounded-lg border border-card-border px-3 py-2 text-center text-xs font-semibold hover:border-accent/40">Email</a>}
             </div>
-            {!whatsappUrl && !config?.supportEmail && <p className="mb-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">Customer-care contacts have not been configured by the administrator yet.</p>}
+            {!telegramUrl && !config?.supportEmail && <p className="mb-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">Customer-care contacts have not been configured by the administrator yet.</p>}
             <form onSubmit={send} className="flex gap-2">
               <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Type your question…" className="min-w-0 flex-1 rounded-xl border border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent" />
               <button className="rounded-xl bg-accent px-3.5 text-sm font-semibold text-white hover:bg-accent-hover" aria-label="Send message">Send</button>

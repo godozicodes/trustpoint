@@ -5,7 +5,7 @@ import { logAdminActivity, requireAdmin } from "@/lib/admin-auth";
 const allowedKeys = new Set([
   "platform_name",
   "support_email",
-  "support_whatsapp",
+  "support_telegram",
   "maintenance_mode",
   "min_trade_amount",
 ]);

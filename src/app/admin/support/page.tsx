@@ -8,7 +8,7 @@ type SupportConfig = {
   enabled: boolean;
   welcomeMessage: string;
   supportEmail: string;
-  supportWhatsapp: string;
+  supportTelegram: string;
 };
 
 export default function AdminSupportPage() {
@@ -21,7 +21,7 @@ export default function AdminSupportPage() {
       .catch(() => null);
   }, []);
 
-  const handoffReady = Boolean(config?.supportEmail || config?.supportWhatsapp);
+  const handoffReady = Boolean(config?.supportEmail || config?.supportTelegram);
 
   return (
     <AdminShell>
@@ -49,10 +49,10 @@ export default function AdminSupportPage() {
             <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${handoffReady ? "bg-emerald-500/10 text-emerald-400" : "bg-amber-500/10 text-amber-400"}`}>{handoffReady ? "Ready" : "Needs contact"}</span>
           </div>
           <div className="space-y-2 text-sm">
-            <div className="flex justify-between gap-4"><span className="text-slate-500">WhatsApp</span><span className="truncate text-slate-300">{config?.supportWhatsapp || "Not configured"}</span></div>
+            <div className="flex justify-between gap-4"><span className="text-slate-500">Telegram</span><span className="truncate text-slate-300">{config?.supportTelegram || "Not configured"}</span></div>
             <div className="flex justify-between gap-4"><span className="text-slate-500">Email</span><span className="truncate text-slate-300">{config?.supportEmail || "Not configured"}</span></div>
           </div>
-          {!handoffReady && <p className="mt-4 text-xs leading-relaxed text-amber-400">Add your real WhatsApp number or support email in Platform Settings. No placeholder contact will be shown to users.</p>}
+          {!handoffReady && <p className="mt-4 text-xs leading-relaxed text-amber-400">Add your real Telegram username/link or support email in Platform Settings. No placeholder contact will be shown to users.</p>}
         </div>
       </div>
 
