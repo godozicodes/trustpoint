@@ -65,7 +65,8 @@ TrustPoint uses managed PostgreSQL through Neon. The Prisma schema is in
 The Vercel Neon integration supplies `NEON_DATABASE_URL` and
 `NEON_DATABASE_URL_UNPOOLED` to Production and Preview. Runtime queries use the
 pooled URL, while migrations use the direct unpooled URL. `npm run build` applies
-pending migrations before building the Next.js app.
+pending migrations and safely seeds any missing initial records before building
+the Next.js app. Existing administrator passwords are never reset by a deployment.
 
 ## Scripts
 

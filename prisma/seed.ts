@@ -13,7 +13,9 @@ async function main() {
 
   const admin = await prisma.admin.upsert({
     where: { email: adminEmail },
-    update: { passwordHash },
+    // Seeding is safe to run during each deployment. Never reset an existing
+    // administrator's password from a build environment variable.
+    update: {},
     create: {
       email: adminEmail,
       passwordHash,
