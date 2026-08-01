@@ -23,6 +23,10 @@ export default function AdminUsersPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [total, setTotal] = useState(0);
+  const [editing, setEditing] = useState<User | null>(null);
+  const [adjustment, setAdjustment] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
 
   const load = () => {
     const params = new URLSearchParams({ q, status, limit: "50" });
@@ -45,6 +49,15 @@ export default function AdminUsersPage() {
       body: JSON.stringify({ userId: u.id, isActive: !u.isActive }),
     });
     load();
+  };
+
+  const adjustBalance = async () => {
+    if (!editing) return;
+    setError("");
+    const response = await fetch("/api/admin/users", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ userId: editing.id, balanceAdjustment: Number(adjustment), reason }) });
+    const data = await response.json();
+    if (!response.ok) return setError(data.error || "Could not save adjustment");
+    setEditing(null); setAdjustment(""); setReason(""); load();
   };
 
   return (
@@ -119,12 +132,12 @@ export default function AdminUsersPage() {
                   {new Date(u.createdAt).toLocaleDateString()}
                 </td>
                 <td className="px-4 py-3">
-                  <button
+                  <div className="flex flex-col items-start gap-2"><button onClick={() => { setEditing(u); setError(""); }} className="text-xs text-emerald-400 hover:underline">Adjust balance</button><button
                     onClick={() => toggleActive(u)}
                     className="text-xs text-blue-400 hover:underline"
                   >
                     {u.isActive ? "Disable" : "Enable"}
-                  </button>
+                  </button></div>
                 </td>
               </tr>
             ))}
@@ -138,6 +151,7 @@ export default function AdminUsersPage() {
           </tbody>
         </table>
       </div>
+      {editing && <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"><div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#111827] p-6"><h2 className="text-lg font-semibold">Audited balance adjustment</h2><p className="mt-1 text-xs text-slate-400">{editing.fullName} · Current balance ${editing.balance.toLocaleString()}</p><label className="mt-5 block text-xs text-slate-400">Amount (use a negative number to deduct)</label><input value={adjustment} onChange={(e) => setAdjustment(e.target.value)} type="number" step="0.01" className="mt-2 w-full rounded-lg border border-slate-700 bg-[#0b0e11] px-3 py-3 outline-none focus:border-blue-500" /><label className="mt-4 block text-xs text-slate-400">Reason shown in the admin audit log</label><textarea value={reason} onChange={(e) => setReason(e.target.value)} className="mt-2 min-h-24 w-full rounded-lg border border-slate-700 bg-[#0b0e11] px-3 py-3 outline-none focus:border-blue-500" />{error && <p className="mt-3 text-sm text-red-400">{error}</p>}<div className="mt-5 flex justify-end gap-3"><button onClick={() => setEditing(null)} className="rounded-lg border border-slate-700 px-4 py-2 text-sm">Cancel</button><button onClick={adjustBalance} className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold">Save adjustment</button></div></div></div>}
     </AdminShell>
   );
 }

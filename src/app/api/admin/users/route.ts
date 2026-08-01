@@ -58,10 +58,20 @@ export async function PATCH(req: NextRequest) {
   const { admin } = result as { admin: { id: string } };
 
   const body = await req.json();
-  const { userId, isActive } = body;
-  if (!userId || typeof isActive !== "boolean") {
-    return NextResponse.json({ error: "userId and isActive required" }, { status: 400 });
+  const { userId, isActive, balanceAdjustment, reason } = body;
+  if (!userId) {
+    return NextResponse.json({ error: "userId is required" }, { status: 400 });
   }
+
+  if (typeof balanceAdjustment === "number") {
+    if (!Number.isFinite(balanceAdjustment) || balanceAdjustment === 0 || Math.abs(balanceAdjustment) > 1_000_000) return NextResponse.json({ error: "Enter a valid non-zero adjustment" }, { status: 400 });
+    if (typeof reason !== "string" || reason.trim().length < 4) return NextResponse.json({ error: "A clear adjustment reason is required" }, { status: 400 });
+    const user = await prisma.user.update({ where: { id: userId }, data: { balance: { increment: balanceAdjustment } } });
+    await logAdminActivity(admin.id, "BALANCE_ADJUSTMENT", `User ${user.email} (${userId}); amount ${balanceAdjustment}; reason: ${reason.trim()}`);
+    return NextResponse.json({ success: true, user: { id: user.id, balance: user.balance } });
+  }
+
+  if (typeof isActive !== "boolean") return NextResponse.json({ error: "isActive must be a boolean" }, { status: 400 });
 
   const user = await prisma.user.update({
     where: { id: userId },
