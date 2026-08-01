@@ -5,9 +5,10 @@ Full-stack multi-asset trading platform with a **real, database-backed Admin Das
 ## What's included
 
 ### User side
-- Landing, signup (name / email / phone / country), verification + username flow
-- Dashboard, Trade terminal, Deposit page
+- Landing and real database-backed signup/login
+- Authenticated dashboard, Trade terminal, Deposit and Withdrawal pages
 - Deposit methods loaded from **database** (admin-controlled wallet addresses)
+- Deposit submission/history and withdrawal request/history
 - Dark / Light mode
 
 ### Admin panel (`/admin`)
@@ -16,7 +17,9 @@ Full-stack multi-asset trading platform with a **real, database-backed Admin Das
 - **User management** — search, enable/disable accounts, balances
 - **Deposit methods** — set/replace wallet addresses, min amounts, enable/disable (NO hardcoded wallets)
 - **Deposits** — review, approve (credits user balance), reject
-- Withdrawals / Support / Settings structure (schema ready)
+- **Withdrawals** — process, approve, reject with reason, complete with transaction reference
+- **Settings** — database-backed platform and support values
+- Support structure (schema ready)
 
 ## Setup (first time)
 
@@ -24,8 +27,14 @@ Full-stack multi-asset trading platform with a **real, database-backed Admin Das
 cd trustpoint
 npm install
 
-# Create DB tables + seed admin + deposit methods
-npx prisma db push
+# Configure secrets before seeding
+export NEON_DATABASE_URL="postgresql://..."
+export ADMIN_SEED_PASSWORD="replace-with-a-strong-password"
+export ADMIN_JWT_SECRET="replace-with-a-long-random-secret"
+export USER_JWT_SECRET="replace-with-a-different-long-random-secret"
+
+# Apply DB migrations + seed admin + payment methods
+npx prisma migrate deploy
 npx tsx prisma/seed.ts
 
 npm run dev
@@ -35,11 +44,8 @@ Open:
 - Site: http://localhost:3000
 - Admin: http://localhost:3000/admin/login
 
-### Default admin (CHANGE AFTER FIRST LOGIN)
-```
-Email:    admin@trustpoint.com
-Password: Admin@TrustPoint2026
-```
+The seeded admin email defaults to `admin@trustpoint.com`. Set `ADMIN_SEED_EMAIL`
+to use a different address. No default password is stored in the repository.
 
 ## Important rules enforced
 
@@ -50,22 +56,30 @@ Password: Admin@TrustPoint2026
 5. Approving a deposit in admin **credits the user's balance** in the database.
 6. Admin passwords are bcrypt-hashed; sessions use signed JWTs.
 
-## Database
+## Database and deployment
 
-SQLite by default (`prisma/dev.db`) for easy local development.
-Schema is in `prisma/schema.prisma` — switch `provider` to `postgresql` for production.
+TrustPoint uses managed PostgreSQL through Neon. The Prisma schema is in
+`prisma/schema.prisma`, and deployment migrations are stored in
+`prisma/migrations`.
+
+The Vercel Neon integration supplies `NEON_DATABASE_URL` and
+`NEON_DATABASE_URL_UNPOOLED` to Production and Preview. Runtime queries use the
+pooled URL, while migrations use the direct unpooled URL. `npm run build` applies
+pending migrations and safely seeds any missing initial records before building
+the Next.js app. Existing administrator passwords are never reset by a deployment.
 
 ## Scripts
 
 | Command | Description |
 |---------|-------------|
 | `npm run dev` | Start Next.js |
+| `npm run db:migrate` | Apply committed migrations |
 | `npm run db:push` | Sync schema to DB |
 | `npm run db:seed` | Seed admin + methods |
 | `npm run db:setup` | push + seed |
 
 ## Security notes
 
-- Change `ADMIN_JWT_SECRET` and `USER_JWT_SECRET` in `.env` for production
-- Change the default admin password immediately
+- Set unique `ADMIN_JWT_SECRET` and `USER_JWT_SECRET` values in production
+- Set `ADMIN_SEED_PASSWORD` only while seeding the initial administrator
 - Never commit `.env` or `*.db` files

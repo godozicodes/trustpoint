@@ -4,14 +4,20 @@ import bcrypt from "bcryptjs";
 const prisma = new PrismaClient();
 
 async function main() {
-  // Default super admin — CHANGE PASSWORD after first login
-  const passwordHash = await bcrypt.hash("Admin@TrustPoint2026", 12);
+  const adminEmail = process.env.ADMIN_SEED_EMAIL || "admin@trustpoint.com";
+  const adminPassword = process.env.ADMIN_SEED_PASSWORD;
+  if (!adminPassword || adminPassword.length < 12) {
+    throw new Error("Set ADMIN_SEED_PASSWORD to a secure password of at least 12 characters");
+  }
+  const passwordHash = await bcrypt.hash(adminPassword, 12);
 
   const admin = await prisma.admin.upsert({
-    where: { email: "admin@trustpoint.com" },
+    where: { email: adminEmail },
+    // Seeding is safe to run during each deployment. Never reset an existing
+    // administrator's password from a build environment variable.
     update: {},
     create: {
-      email: "admin@trustpoint.com",
+      email: adminEmail,
       passwordHash,
       name: "Platform Owner",
       role: "superadmin",
@@ -90,9 +96,8 @@ async function main() {
 
   console.log("Seed complete.");
   console.log("────────────────────────────────────────");
-  console.log("Admin login: admin@trustpoint.com");
-  console.log("Password:    Admin@TrustPoint2026");
-  console.log("CHANGE THIS PASSWORD after first login.");
+  console.log("Admin login:", adminEmail);
+  console.log("Admin password configured from ADMIN_SEED_PASSWORD.");
   console.log("────────────────────────────────────────");
 }
 

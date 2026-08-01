@@ -1,145 +1,203 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 
-const positions = [
-  { symbol: "AAPL", qty: 120, avg: 198.4, price: 214.32, pnl: 1910.4, pnlPct: 8.03 },
-  { symbol: "TSLA", qty: 45, avg: 261.2, price: 248.91, pnl: -553.05, pnlPct: -4.71 },
-  { symbol: "NVDA", qty: 30, avg: 118.5, price: 131.72, pnl: 396.6, pnlPct: 11.16 },
-  { symbol: "BTC", qty: 0.85, avg: 61200, price: 67420, pnl: 5287, pnlPct: 10.16 },
-  { symbol: "ES", qty: 2, avg: 5780, price: 5842.25, pnl: 1245, pnlPct: 1.08 },
-];
-
-const activity = [
-  { time: "14:32", text: "Bought 30 NVDA @ $131.40", type: "buy" },
-  { time: "11:18", text: "Sold 15 TSLA @ $252.10", type: "sell" },
-  { time: "09:45", text: "Deposit $25,000 received", type: "deposit" },
-  { time: "Yesterday", text: "Bought 0.25 BTC @ $66,800", type: "buy" },
-];
+type Summary = {
+  user: { fullName: string; email: string; balance: number };
+  totals: { completedDeposits: number; completedWithdrawals: number };
+  deposits: Array<{
+    id: string;
+    amount: number;
+    status: string;
+    createdAt: string;
+    method: { name: string; symbol: string };
+  }>;
+  withdrawals: Array<{
+    id: string;
+    amount: number;
+    status: string;
+    createdAt: string;
+    method: { name: string; symbol: string };
+  }>;
+  trades: Array<{
+    id: string;
+    symbol: string;
+    side: string;
+    quantity: number;
+    price: number;
+    total: number;
+    status: string;
+    createdAt: string;
+  }>;
+};
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/account/summary")
+      .then(async (res) => {
+        const data = await res.json();
+        if (res.status === 401) {
+          router.replace("/login");
+          return null;
+        }
+        if (!res.ok) throw new Error(data.error || "Could not load account");
+        return data;
+      })
+      .then((data) => data && setSummary(data))
+      .catch((err) => setError(err.message));
+  }, [router]);
+
+  const activity = useMemo(() => {
+    if (!summary) return [];
+    return [
+      ...summary.deposits.map((item) => ({
+        id: `deposit-${item.id}`,
+        label: `Deposit via ${item.method.name}`,
+        amount: item.amount,
+        status: item.status,
+        date: item.createdAt,
+        direction: "in",
+      })),
+      ...summary.withdrawals.map((item) => ({
+        id: `withdrawal-${item.id}`,
+        label: `Withdrawal via ${item.method.name}`,
+        amount: item.amount,
+        status: item.status,
+        date: item.createdAt,
+        direction: "out",
+      })),
+      ...summary.trades.map((item) => ({
+        id: `trade-${item.id}`,
+        label: `${item.side === "buy" ? "Bought" : "Sold"} ${item.quantity} ${item.symbol}`,
+        amount: item.total,
+        status: item.status,
+        date: item.createdAt,
+        direction: item.side === "buy" ? "out" : "in",
+      })),
+    ]
+      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .slice(0, 10);
+  }, [summary]);
+
   return (
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar variant="app" />
-
-      <main className="flex-1 max-w-[1400px] mx-auto w-full px-4 py-6 space-y-6">
-        {/* Portfolio header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <p className="text-sm text-muted mb-1">Total Portfolio Value</p>
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight font-mono">
-              $128,450.32
-            </h1>
-            <p className="mt-1 text-success font-medium">
-              +$2,341.18 <span className="text-sm">(+1.86%) today</span>
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <a
-              href="/trade"
-              className="bg-accent hover:bg-accent-hover text-white text-sm font-medium px-5 py-2.5 rounded-lg transition"
-            >
-              Trade
-            </a>
-            <button className="border border-card-border hover:bg-card text-sm font-medium px-5 py-2.5 rounded-lg transition">
-              Deposit
-            </button>
-          </div>
-        </div>
-
-        {/* Stats cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            { label: "Buying Power", value: "$84,210.00", color: "text-success" },
-            { label: "Open P&L", value: "+$8,285.95", color: "text-success" },
-            { label: "Margin Used", value: "$12,450.00", color: "" },
-            { label: "Day Trades Left", value: "3", color: "" },
-          ].map((s) => (
-            <div key={s.label} className="bg-card border border-card-border rounded-xl p-4">
-              <p className="text-xs text-muted mb-1">{s.label}</p>
-              <p className={`text-lg font-semibold font-mono ${s.color}`}>{s.value}</p>
+      <main className="flex-1 max-w-[1200px] mx-auto w-full px-4 py-6 space-y-6">
+        {error && <p className="text-sm text-red-500 bg-red-500/10 rounded-xl p-4">{error}</p>}
+        {!summary ? (
+          <div className="py-20 text-center text-muted">Loading your account…</div>
+        ) : (
+          <>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <p className="text-sm text-muted mb-1">Welcome back, {summary.user.fullName}</p>
+                <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight font-mono">
+                  ${summary.user.balance.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </h1>
+                <p className="mt-1 text-sm text-muted">Available account balance</p>
+              </div>
+              <div className="flex gap-3">
+                <Link href="/deposit" className="bg-accent hover:bg-accent-hover text-white text-sm font-medium px-5 py-2.5 rounded-lg transition">
+                  Deposit
+                </Link>
+                <Link href="/withdraw" className="border border-card-border hover:bg-card text-sm font-medium px-5 py-2.5 rounded-lg transition">
+                  Withdraw
+                </Link>
+              </div>
             </div>
-          ))}
-        </div>
 
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Allocation */}
-          <div className="bg-card border border-card-border rounded-xl p-5">
-            <h2 className="font-semibold mb-4">Asset Allocation</h2>
-            <div className="space-y-3">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               {[
-                { name: "Stocks", pct: 62, color: "bg-accent" },
-                { name: "Options", pct: 18, color: "bg-violet-500" },
-                { name: "Crypto", pct: 12, color: "bg-amber-500" },
-                { name: "Futures", pct: 8, color: "bg-emerald-500" },
-              ].map((a) => (
-                <div key={a.name}>
-                  <div className="flex justify-between text-sm mb-1">
-                    <span className="text-muted">{a.name}</span>
-                    <span className="font-mono">{a.pct}%</span>
-                  </div>
-                  <div className="h-2 bg-background rounded-full overflow-hidden">
-                    <div className={`h-full ${a.color} rounded-full`} style={{ width: `${a.pct}%` }} />
-                  </div>
+                { label: "Available Balance", value: summary.user.balance },
+                { label: "Completed Deposits", value: summary.totals.completedDeposits },
+                { label: "Completed Withdrawals", value: summary.totals.completedWithdrawals },
+                { label: "Trades Recorded", value: summary.trades.length, count: true },
+              ].map((stat) => (
+                <div key={stat.label} className="bg-card border border-card-border rounded-xl p-4">
+                  <p className="text-xs text-muted mb-1">{stat.label}</p>
+                  <p className="text-lg font-semibold font-mono">
+                    {stat.count ? stat.value : `$${stat.value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                  </p>
                 </div>
               ))}
             </div>
-          </div>
 
-          {/* Positions */}
-          <div className="lg:col-span-2 bg-card border border-card-border rounded-xl overflow-hidden">
-            <div className="px-5 py-4 border-b border-card-border flex items-center justify-between">
-              <h2 className="font-semibold">Open Positions</h2>
-              <a href="/trade" className="text-sm text-accent hover:underline">
-                View all
-              </a>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-muted text-left border-b border-card-border">
-                    <th className="px-5 py-3 font-medium">Symbol</th>
-                    <th className="px-5 py-3 font-medium">Qty</th>
-                    <th className="px-5 py-3 font-medium">Avg</th>
-                    <th className="px-5 py-3 font-medium">Price</th>
-                    <th className="px-5 py-3 font-medium text-right">P&L</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {positions.map((p) => (
-                    <tr key={p.symbol} className="border-b border-card-border/60 hover:bg-background/50">
-                      <td className="px-5 py-3 font-medium">{p.symbol}</td>
-                      <td className="px-5 py-3 font-mono text-muted">{p.qty}</td>
-                      <td className="px-5 py-3 font-mono text-muted">{p.avg.toLocaleString()}</td>
-                      <td className="px-5 py-3 font-mono">{p.price.toLocaleString()}</td>
-                      <td className={`px-5 py-3 font-mono text-right ${p.pnl >= 0 ? "text-success" : "text-danger"}`}>
-                        {p.pnl >= 0 ? "+" : ""}
-                        {p.pnl.toLocaleString(undefined, { maximumFractionDigits: 0 })} ({p.pnlPct > 0 ? "+" : ""}
-                        {p.pnlPct}%)
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-
-        {/* Recent activity */}
-        <div className="bg-card border border-card-border rounded-xl p-5">
-          <h2 className="font-semibold mb-4">Recent Activity</h2>
-          <div className="space-y-3">
-            {activity.map((a, i) => (
-              <div key={i} className="flex items-center gap-4 text-sm">
-                <span className="text-muted font-mono w-20 shrink-0">{a.time}</span>
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    a.type === "buy" ? "bg-success" : a.type === "sell" ? "bg-danger" : "bg-accent"
-                  }`}
-                />
-                <span>{a.text}</span>
+            <div className="grid lg:grid-cols-3 gap-6">
+              <div className="bg-card border border-card-border rounded-xl p-5">
+                <h2 className="font-semibold mb-4">Funds Overview</h2>
+                <div className="flex justify-between text-sm mb-2">
+                  <span className="text-muted">Available cash</span>
+                  <span className="font-mono">100%</span>
+                </div>
+                <div className="h-2 bg-background rounded-full overflow-hidden">
+                  <div className="h-full bg-accent rounded-full w-full" />
+                </div>
+                <p className="text-xs text-muted mt-4">
+                  Asset allocation will update from actual filled trades and holdings.
+                </p>
               </div>
-            ))}
-          </div>
-        </div>
+
+              <div className="lg:col-span-2 bg-card border border-card-border rounded-xl overflow-hidden">
+                <div className="px-5 py-4 border-b border-card-border flex items-center justify-between">
+                  <h2 className="font-semibold">Trade History</h2>
+                  <Link href="/trade" className="text-sm text-accent hover:underline">Open trade terminal</Link>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-muted text-left border-b border-card-border">
+                        <th className="px-5 py-3 font-medium">Symbol</th>
+                        <th className="px-5 py-3 font-medium">Side</th>
+                        <th className="px-5 py-3 font-medium">Quantity</th>
+                        <th className="px-5 py-3 font-medium">Price</th>
+                        <th className="px-5 py-3 font-medium text-right">Total</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {summary.trades.map((trade) => (
+                        <tr key={trade.id} className="border-b border-card-border/60">
+                          <td className="px-5 py-3 font-medium">{trade.symbol}</td>
+                          <td className="px-5 py-3 capitalize">{trade.side}</td>
+                          <td className="px-5 py-3 font-mono text-muted">{trade.quantity}</td>
+                          <td className="px-5 py-3 font-mono">${trade.price.toLocaleString()}</td>
+                          <td className="px-5 py-3 font-mono text-right">${trade.total.toLocaleString()}</td>
+                        </tr>
+                      ))}
+                      {summary.trades.length === 0 && (
+                        <tr>
+                          <td colSpan={5} className="px-5 py-10 text-center text-muted">No trades recorded yet</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-card border border-card-border rounded-xl p-5">
+              <h2 className="font-semibold mb-4">Recent Account Activity</h2>
+              <div className="space-y-3">
+                {activity.map((item) => (
+                  <div key={item.id} className="flex items-center gap-4 text-sm">
+                    <span className="text-muted text-xs w-36 shrink-0">{new Date(item.date).toLocaleString()}</span>
+                    <span className={item.direction === "in" ? "w-2 h-2 rounded-full bg-success" : "w-2 h-2 rounded-full bg-accent"} />
+                    <span className="flex-1">{item.label}</span>
+                    <span className="font-mono">${item.amount.toLocaleString()}</span>
+                    <span className="text-xs text-muted capitalize">{item.status}</span>
+                  </div>
+                ))}
+                {activity.length === 0 && <p className="text-center text-sm text-muted py-8">No account activity yet</p>}
+              </div>
+            </div>
+          </>
+        )}
       </main>
     </div>
   );

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
@@ -29,7 +30,9 @@ const countries = [
 ];
 
 export default function SignupPage() {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -43,24 +46,40 @@ export default function SignupPage() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError("");
     if (form.password !== form.confirm) {
-      alert("Passwords do not match");
+      setError("Passwords do not match");
       return;
     }
     setLoading(true);
-    setTimeout(() => {
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem("tp_signup", JSON.stringify({
+
+    try {
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           fullName: form.fullName,
           email: form.email,
           phone: form.phone,
           country: form.country,
-        }));
+          password: form.password,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Could not create account");
+        setLoading(false);
+        return;
       }
-      window.location.href = "/verify";
-    }, 800);
+
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Could not create account. Please try again.");
+      setLoading(false);
+    }
   };
 
   return (
@@ -79,8 +98,14 @@ export default function SignupPage() {
         <div className="bg-card border border-card-border rounded-2xl p-7 shadow-xl shadow-black/5">
           <h1 className="text-2xl font-semibold text-center mb-1">Create your account</h1>
           <p className="text-muted text-sm text-center mb-6">
-            Join traders from every country. Secure, regulated, multi-asset.
+            Create your secure Trustpoint account.
           </p>
+
+          {error && (
+            <div className="mb-4 text-sm text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+              {error}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div>
@@ -181,7 +206,7 @@ export default function SignupPage() {
               disabled={loading}
               className="w-full bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-medium py-3 rounded-xl transition mt-1"
             >
-              {loading ? "Sending verification code…" : "Continue"}
+              {loading ? "Creating account…" : "Create account"}
             </button>
           </form>
 
@@ -194,7 +219,7 @@ export default function SignupPage() {
         </div>
 
         <p className="text-center text-xs text-muted mt-6">
-          Bank-level encryption • 2FA ready • Available worldwide
+          Passwords are securely hashed • Available worldwide
         </p>
       </div>
     </div>

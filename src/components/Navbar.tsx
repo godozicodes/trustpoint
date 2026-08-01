@@ -1,10 +1,32 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app" }) {
+  const router = useRouter();
+  const [user, setUser] = useState<{ fullName: string; balance: number } | null>(null);
+
+  useEffect(() => {
+    if (variant !== "app") return;
+    fetch("/api/auth/me")
+      .then((res) => {
+        if (!res.ok) throw new Error("unauthorized");
+        return res.json();
+      })
+      .then((data) => setUser(data.user))
+      .catch(() => router.replace("/login"));
+  }, [router, variant]);
+
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.replace("/login");
+    router.refresh();
+  };
+
   if (variant === "app") {
     return (
       <header className="h-14 border-b border-card-border bg-card/80 backdrop-blur sticky top-0 z-50">
@@ -23,26 +45,28 @@ export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app
               <Link href="/deposit" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
                 Deposit
               </Link>
-              <Link href="/dashboard" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
-                Portfolio
+              <Link href="/withdraw" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
+                Withdraw
               </Link>
             </nav>
           </div>
           <div className="flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-4 text-sm mr-2">
               <div className="text-right">
-                <div className="text-xs text-muted">Equity</div>
-                <div className="font-mono font-medium">$128,450.32</div>
-              </div>
-              <div className="text-right">
-                <div className="text-xs text-muted">Buying Power</div>
-                <div className="font-mono font-medium text-success">$84,210.00</div>
+                <div className="text-xs text-muted">Available balance</div>
+                <div className="font-mono font-medium text-success">
+                  ${(user?.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                </div>
               </div>
             </div>
             <ThemeToggle />
-            <div className="w-8 h-8 rounded-full bg-accent/20 text-accent flex items-center justify-center text-sm font-semibold">
-              T
-            </div>
+            <button
+              onClick={logout}
+              title="Log out"
+              className="w-8 h-8 rounded-full bg-accent/20 text-accent flex items-center justify-center text-sm font-semibold"
+            >
+              {user?.fullName?.charAt(0).toUpperCase() || "T"}
+            </button>
           </div>
         </div>
       </header>
