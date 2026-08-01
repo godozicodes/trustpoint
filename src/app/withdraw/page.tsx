@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navbar } from "@/components/Navbar";
+import { AppShell } from "@/components/AppShell";
 
 type Method = {
   id: string;
@@ -94,8 +94,7 @@ export default function WithdrawPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar variant="app" />
+    <AppShell>
       <main className="max-w-4xl mx-auto px-4 py-8 space-y-6">
         <div>
           <p className="text-sm text-muted">Available balance</p>
@@ -196,6 +195,6 @@ export default function WithdrawPage() {
           </div>
         </div>
       </main>
-    </div>
+    </AppShell>
   );
 }

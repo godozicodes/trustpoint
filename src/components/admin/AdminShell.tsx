@@ -31,7 +31,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         setLoading(false);
       })
       .catch(() => {
-        router.replace("/admin/login");
+        window.location.replace("/admin/login");
       });
   }, [router]);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Navbar } from "@/components/Navbar";
+import { AppShell } from "@/components/AppShell";
 
 type Method = {
   id: string;
@@ -120,10 +120,13 @@ export default function DepositPage() {
 
   const isPaypal = selected?.slug === "paypal";
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Navbar variant="app" />
+  const openCustomerCare = () => {
+    setShowModal(false);
+    window.dispatchEvent(new Event("trustpoint:open-support"));
+  };
 
+  return (
+    <AppShell>
       <main className="max-w-lg mx-auto px-4 py-8 pb-24">
         {toast && (
           <div className="mb-4 bg-accent/10 border border-accent/30 text-accent text-sm rounded-xl px-4 py-3">
@@ -302,9 +305,9 @@ export default function DepositPage() {
             <div className="p-5 space-y-4">
               {isPaypal ? (
                 <div className="bg-accent/10 border border-accent/20 rounded-xl p-4 text-sm text-foreground leading-relaxed">
-                  To deposit via PayPal, please contact our support team via{" "}
-                  <strong>Live Chat</strong> or email. Our account manager will provide the correct
-                  PayPal details. Minimum deposit: <strong>${selected.minDeposit} USD</strong>.
+                  PayPal deposits are handled by customer care. Contact a worker to receive the
+                  current payment instructions before sending money. Minimum deposit:{" "}
+                  <strong>${selected.minDeposit} USD</strong>.
                 </div>
               ) : !selected.walletAddress ? (
                 <div className="bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 rounded-xl p-4 text-sm">
@@ -366,17 +369,15 @@ export default function DepositPage() {
               )}
 
               {isPaypal && (
-                <button
-                  onClick={() => setShowModal(false)}
-                  className="w-full border border-card-border py-2.5 rounded-xl text-sm text-muted hover:text-foreground"
-                >
-                  Close
-                </button>
+                <div className="grid grid-cols-2 gap-2">
+                  <button onClick={() => setShowModal(false)} className="w-full border border-card-border py-2.5 rounded-xl text-sm text-muted hover:text-foreground">Close</button>
+                  <button onClick={openCustomerCare} className="w-full bg-accent hover:bg-accent-hover text-white py-2.5 rounded-xl text-sm font-medium">Customer care</button>
+                </div>
               )}
             </div>
           </div>
         </div>
       )}
-    </div>
+    </AppShell>
   );
 }

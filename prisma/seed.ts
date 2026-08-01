@@ -67,8 +67,8 @@ async function main() {
   // Platform settings
   const settings = [
     { key: "platform_name", value: "Trustpoint" },
-    { key: "support_email", value: "support@trustpoint.com" },
-    { key: "support_whatsapp", value: "" },
+    { key: "support_email", value: "" },
+    { key: "support_telegram", value: "" },
     { key: "maintenance_mode", value: "false" },
     { key: "min_trade_amount", value: "10" },
   ];

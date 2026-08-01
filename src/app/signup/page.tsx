@@ -37,7 +37,7 @@ export default function SignupPage() {
     fullName: "",
     email: "",
     phone: "",
-    country: "Nigeria",
+    country: "",
     password: "",
     confirm: "",
   });
@@ -116,7 +116,7 @@ export default function SignupPage() {
                 value={form.fullName}
                 onChange={handleChange}
                 type="text"
-                placeholder="Alex Morgan"
+                placeholder=""
                 className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent transition"
               />
             </div>
@@ -129,7 +129,7 @@ export default function SignupPage() {
                 value={form.email}
                 onChange={handleChange}
                 type="email"
-                placeholder="alex@email.com"
+                placeholder=""
                 className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent transition"
               />
             </div>
@@ -142,7 +142,7 @@ export default function SignupPage() {
                 value={form.phone}
                 onChange={handleChange}
                 type="tel"
-                placeholder="+234 801 234 5678"
+                placeholder=""
                 className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent transition"
               />
             </div>
@@ -156,6 +156,7 @@ export default function SignupPage() {
                 onChange={handleChange}
                 className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent transition"
               >
+                <option value="" disabled></option>
                 {countries.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -173,7 +174,7 @@ export default function SignupPage() {
                   value={form.password}
                   onChange={handleChange}
                   type="password"
-                  placeholder="••••••••"
+                  placeholder=""
                   minLength={8}
                   className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent transition"
                 />
@@ -186,14 +187,14 @@ export default function SignupPage() {
                   value={form.confirm}
                   onChange={handleChange}
                   type="password"
-                  placeholder="••••••••"
+                  placeholder=""
                   className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent transition"
                 />
               </div>
             </div>
 
             <label className="flex items-start gap-2.5 text-sm cursor-pointer pt-1">
-              <input type="checkbox" required className="mt-1 accent-[var(--accent)]" defaultChecked />
+              <input type="checkbox" required className="mt-1 accent-[var(--accent)]" />
               <span className="text-muted text-xs leading-relaxed">
                 I agree to the{" "}
                 <span className="text-accent hover:underline">Terms of Service</span> and{" "}
@@ -219,7 +220,7 @@ export default function SignupPage() {
         </div>
 
         <p className="text-center text-xs text-muted mt-6">
-          Passwords are securely hashed • Available worldwide
+          Passwords are securely hashed before storage.
         </p>
       </div>
     </div>

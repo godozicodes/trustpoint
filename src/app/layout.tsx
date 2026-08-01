@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { ActivityToast } from "@/components/ActivityToast";
+import { SupportWidget } from "@/components/SupportWidget";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Trustpoint — Trade with confidence",
+  title: "Trustpoint — Markets and account funding",
   description:
-    "Institutional-grade trading platform for stocks, options, futures & crypto.",
+    "A focused account dashboard for live market research, deposits, withdrawals, and verified activity.",
 };
 
 export default function RootLayout({
@@ -31,7 +33,11 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          {children}
+          <ActivityToast />
+          <SupportWidget />
+        </ThemeProvider>
       </body>
     </html>
   );
