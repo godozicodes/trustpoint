@@ -57,6 +57,24 @@ a {
   touch-action: manipulation;
 }
 
+@keyframes trustpoint-toast-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes trustpoint-toast-progress {
+  from { width: 100%; }
+  to { width: 0%; }
+}
+
+.activity-toast {
+  animation: trustpoint-toast-in 220ms ease-out;
+}
+
+.activity-toast-progress {
+  animation: trustpoint-toast-progress 10s linear forwards;
+}
+
 /* Custom scrollbar for terminal feel */
 ::-webkit-scrollbar {
   width: 6px;
