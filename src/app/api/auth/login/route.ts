@@ -14,7 +14,7 @@ export async function POST(req: NextRequest) {
 
     const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
-    if (!user.emailVerified || !user.isVerified) {
+    if (!user.isVerified) {
       return NextResponse.json({ error: "Verify your email before logging in", needsVerification: true, email }, { status: 403 });
     }
 
