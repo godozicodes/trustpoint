@@ -10,6 +10,8 @@ type Activity = {
   occurredAt: string;
 };
 
+const STORAGE_KEY = "trustpoint-seen-public-activity";
+
 function activityMessage(activity: Activity) {
   const amount = activity.amount?.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (activity.type === "deposit") return `${activity.firstName} deposited $${amount}`;
@@ -20,20 +22,24 @@ function activityMessage(activity: Activity) {
 
 export function ActivityToast() {
   const [current, setCurrent] = useState<Activity | null>(null);
-  const activityRef = useRef<Activity[]>([]);
-  const cursorRef = useRef(0);
-  const hideTimerRef = useRef<number | null>(null);
+  const queueRef = useRef<Activity[]>([]);
+  const showingRef = useRef(false);
+  const firstLoadRef = useRef(true);
 
   const showNext = useCallback(() => {
-    const activity = activityRef.current;
-    if (activity.length === 0) return;
-
-    const next = activity[cursorRef.current % activity.length];
-    cursorRef.current = (cursorRef.current + 1) % activity.length;
-    setCurrent(next);
-
-    if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
-    hideTimerRef.current = window.setTimeout(() => setCurrent(null), 10_000);
+    function displayNext() {
+      if (showingRef.current || queueRef.current.length === 0) return;
+      const next = queueRef.current.shift() || null;
+      if (!next) return;
+      showingRef.current = true;
+      setCurrent(next);
+      window.setTimeout(() => {
+        setCurrent(null);
+        showingRef.current = false;
+        window.setTimeout(displayNext, 500);
+      }, 10_000);
+    }
+    displayNext();
   }, []);
 
   const poll = useCallback(async () => {
@@ -42,31 +48,31 @@ export function ActivityToast() {
       if (!response.ok) return;
       const data = await response.json();
       const events = (data.activity || []) as Activity[];
-      activityRef.current = events;
+      const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]") as string[];
+      const seen = new Set(stored);
+      const unseen = events.filter((event) => !seen.has(event.id));
+      if (firstLoadRef.current) {
+        firstLoadRef.current = false;
+        if (unseen[0]) queueRef.current.push(unseen[0]);
+      } else {
+        queueRef.current.push(...unseen.reverse());
+      }
+      const updatedSeen = [...events.map((event) => event.id), ...stored].slice(0, 80);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...new Set(updatedSeen)]));
+      showNext();
     } catch {
       // Public activity is optional and should never interrupt the page.
     }
-  }, []);
+  }, [showNext]);
 
   useEffect(() => {
-    const timer = window.setTimeout(async () => {
-      await poll();
-      showNext();
-    }, 1800);
+    const timer = window.setTimeout(poll, 1800);
     const interval = window.setInterval(poll, 15_000);
-    const displayInterval = window.setInterval(showNext, 12_000);
     return () => {
       window.clearTimeout(timer);
       window.clearInterval(interval);
-      window.clearInterval(displayInterval);
-      if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
     };
-  }, [poll, showNext]);
-
-  const dismiss = () => {
-    if (hideTimerRef.current) window.clearTimeout(hideTimerRef.current);
-    setCurrent(null);
-  };
+  }, [poll]);
 
   if (!current) return null;
 
@@ -80,7 +86,7 @@ export function ActivityToast() {
           <p className="text-sm font-semibold">{activityMessage(current)}</p>
           <p className="mt-0.5 text-xs text-muted">Verified Trustpoint activity</p>
         </div>
-        <button onClick={dismiss} aria-label="Dismiss notification" className="text-muted hover:text-foreground">×</button>
+        <button onClick={() => setCurrent(null)} aria-label="Dismiss notification" className="text-muted hover:text-foreground">×</button>
       </div>
       <div className="absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full bg-card-border">
         <span className="activity-toast-progress block h-full bg-accent" />
