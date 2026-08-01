@@ -14,7 +14,10 @@ export async function GET(req: NextRequest) {
   const result = await requireAdmin(req);
   if ("error" in result && result.error) return result.error;
 
-  const rows = await prisma.platformSetting.findMany({ orderBy: { key: "asc" } });
+  const rows = await prisma.platformSetting.findMany({
+    where: { key: { in: Array.from(allowedKeys) } },
+    orderBy: { key: "asc" },
+  });
   return NextResponse.json({
     settings: Object.fromEntries(rows.map((row) => [row.key, row.value])),
   });
