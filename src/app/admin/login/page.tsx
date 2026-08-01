@@ -1,11 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState("admin@trustpoint.com");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,7 +24,7 @@ export default function AdminLoginPage() {
         setLoading(false);
         return;
       }
-      router.replace("/admin");
+      window.location.assign("/admin");
     } catch {
       setError("Network error");
       setLoading(false);
