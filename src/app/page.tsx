@@ -3,6 +3,8 @@ import { Navbar } from "@/components/Navbar";
 import { TradingViewWidget } from "@/components/TradingViewWidget";
 import { BitcoinConverter } from "@/components/BitcoinConverter";
 
+const PAYBIS_URL = "https://paybis.com/";
+
 const tickerConfig = {
   symbols: [
     { proName: "BITSTAMP:BTCUSD", title: "Bitcoin" },
@@ -63,23 +65,19 @@ const marketOverviewConfig = {
 const platformTools = [
   {
     title: "Live market workspace",
-    description:
-      "Follow crypto, forex, equities and indices with interactive third-party market charts.",
+    description: "Follow crypto, forex, equities and indices with interactive third-party market charts.",
   },
   {
     title: "Account overview",
-    description:
-      "See your available balance, completed deposits, processed withdrawals and account activity.",
+    description: "See your available balance, completed deposits, processed withdrawals and account activity.",
   },
   {
     title: "Funding history",
-    description:
-      "Every submitted deposit and withdrawal request stays visible with its current status.",
+    description: "Every submitted deposit and withdrawal request stays visible with its current status.",
   },
   {
     title: "Customer care",
-    description:
-      "Get guided help for account access, deposits and withdrawals whenever assistance is needed.",
+    description: "Get guided help for account access, deposits and withdrawals whenever assistance is needed.",
   },
 ];
 
@@ -114,23 +112,19 @@ const fundingPlans = [
 const faqs = [
   {
     question: "Where do market prices come from?",
-    answer:
-      "Trustpoint embeds TradingView widgets for market research. Quote availability and delay depend on the instrument and data source.",
+    answer: "Trustpoint embeds TradingView widgets for market research. Quote availability and delay depend on the instrument and data source.",
   },
   {
     question: "How are deposit addresses provided?",
-    answer:
-      "Wallet addresses are managed by the Trustpoint administrator and loaded from the database.",
+    answer: "Wallet addresses are managed by the Trustpoint administrator and loaded from the database.",
   },
   {
     question: "How does PayPal funding work?",
-    answer:
-      "PayPal instructions are provided through Customer Care before a payment is made.",
+    answer: "PayPal instructions are provided through Customer Care before a payment is made.",
   },
   {
     question: "Can I see the status of my withdrawal?",
-    answer:
-      "Yes. Withdrawal requests remain in your history with their amount, destination, date and current status.",
+    answer: "Yes. Withdrawal requests remain in your history with their amount, destination, date and current status.",
   },
 ];
 
@@ -234,7 +228,7 @@ export default function LandingPage() {
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[#4f8fb8]">Funding options</p>
               <h2 className="mt-3 text-4xl font-medium tracking-tight sm:text-6xl">Choose Investment</h2>
               <p className="mx-auto mt-5 max-w-2xl text-sm leading-7 text-[#666]">
-                Select a funding level and continue to the secure deposit page. Funding does not guarantee profit or returns.
+                Select a funding level and continue through Paybis. Funding does not guarantee profit or returns.
               </p>
             </div>
 
@@ -252,9 +246,14 @@ export default function LandingPage() {
                     ))}
                   </div>
                   <div className="bg-[#f3f3f3] px-5 py-5 text-center">
-                    <Link href={`/deposit?amount=${plan.amount.replace(/[$,]/g, "")}`} className="inline-flex min-w-40 items-center justify-center bg-[#4f8fb8] px-8 py-4 text-lg font-medium text-white transition hover:bg-[#417da3]">
-                      Deposit {plan.amount}
-                    </Link>
+                    <a
+                      href={PAYBIS_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-w-40 items-center justify-center bg-[#4f8fb8] px-8 py-4 text-lg font-medium text-white transition hover:bg-[#417da3]"
+                    >
+                      Invest
+                    </a>
                   </div>
                 </article>
               ))}
