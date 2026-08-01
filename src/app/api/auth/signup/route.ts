@@ -1,8 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword } from "@/lib/auth";
-import { generateOtp, sendOtpEmail } from "@/lib/email";
+import { createUserToken, hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const signupSchema = z.object({
@@ -37,8 +36,9 @@ export async function POST(req: NextRequest) {
             phone: data.phone,
             country: data.country,
             passwordHash,
-            isVerified: false,
-            emailVerified: false,
+            isVerified: true,
+            emailVerified: true,
+            isActive: true,
           },
         })
       : await prisma.user.create({
@@ -48,43 +48,35 @@ export async function POST(req: NextRequest) {
             phone: data.phone,
             country: data.country,
             passwordHash,
-            isVerified: false,
-            emailVerified: false,
+            isVerified: true,
+            emailVerified: true,
+            isActive: true,
           },
         });
 
-    const recent = await prisma.otpCode.findFirst({
-      where: { email, purpose: "signup", createdAt: { gt: new Date(Date.now() - 60_000) } },
-      orderBy: { createdAt: "desc" },
-    });
-    if (recent) {
-      return NextResponse.json({ error: "Please wait one minute before requesting another code" }, { status: 429 });
-    }
-
-    await prisma.otpCode.updateMany({
-      where: { email, purpose: "signup", used: false },
-      data: { used: true },
-    });
-
-    const code = generateOtp();
-    await prisma.otpCode.create({
-      data: {
-        userId: user.id,
-        email,
-        code,
-        purpose: "signup",
-        expiresAt: new Date(Date.now() + 10 * 60_000),
+    const token = await createUserToken({ id: user.id, email: user.email });
+    const res = NextResponse.json(
+      {
+        success: true,
+        user: {
+          id: user.id,
+          email: user.email,
+          fullName: user.fullName,
+          balance: user.balance,
+        },
       },
+      { status: 201 }
+    );
+
+    res.cookies.set("tp_user_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
     });
 
-    try {
-      await sendOtpEmail({ to: email, code, purpose: "signup" });
-    } catch (error) {
-      console.error("OTP email error:", error);
-      return NextResponse.json({ error: "Account created, but the verification email could not be sent" }, { status: 502 });
-    }
-
-    return NextResponse.json({ success: true, email }, { status: 201 });
+    return res;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
