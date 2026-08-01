@@ -27,11 +27,6 @@ export default function LoginPage() {
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        if (email && password.length >= 4) {
-          sessionStorage.setItem("tp_user", JSON.stringify({ email }));
-          router.push("/dashboard");
-          return;
-        }
         setError(data.error || "Invalid email or password");
         setLoading(false);
         return;
@@ -39,11 +34,6 @@ export default function LoginPage() {
 
       router.push("/dashboard");
     } catch {
-      if (email && password.length >= 4) {
-        sessionStorage.setItem("tp_user", JSON.stringify({ email }));
-        router.push("/dashboard");
-        return;
-      }
       setError("Could not sign in. Try again.");
       setLoading(false);
     }

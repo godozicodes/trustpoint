@@ -2,12 +2,14 @@ import { SignJWT, jwtVerify } from "jose";
 import bcrypt from "bcryptjs";
 import { cookies } from "next/headers";
 
-const ADMIN_SECRET = new TextEncoder().encode(
-  process.env.ADMIN_JWT_SECRET || "dev-admin-secret-change-me"
-);
-const USER_SECRET = new TextEncoder().encode(
-  process.env.USER_JWT_SECRET || "dev-user-secret-change-me"
-);
+function getSecret(name: "ADMIN_JWT_SECRET" | "USER_JWT_SECRET", developmentFallback: string) {
+  const value = process.env[name];
+  if (value) return new TextEncoder().encode(value);
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(`${name} must be configured in production`);
+  }
+  return new TextEncoder().encode(developmentFallback);
+}
 
 export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 12);
@@ -29,7 +31,7 @@ export async function createAdminToken(payload: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("8h")
-    .sign(ADMIN_SECRET);
+    .sign(getSecret("ADMIN_JWT_SECRET", "dev-admin-secret-change-me"));
 }
 
 export async function createUserToken(payload: {
@@ -40,12 +42,15 @@ export async function createUserToken(payload: {
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
     .setExpirationTime("7d")
-    .sign(USER_SECRET);
+    .sign(getSecret("USER_JWT_SECRET", "dev-user-secret-change-me"));
 }
 
 export async function verifyAdminToken(token: string) {
   try {
-    const { payload } = await jwtVerify(token, ADMIN_SECRET);
+    const { payload } = await jwtVerify(
+      token,
+      getSecret("ADMIN_JWT_SECRET", "dev-admin-secret-change-me")
+    );
     if (payload.type !== "admin") return null;
     return payload as { id: string; email: string; role: string; type: string };
   } catch {
@@ -55,7 +60,10 @@ export async function verifyAdminToken(token: string) {
 
 export async function verifyUserToken(token: string) {
   try {
-    const { payload } = await jwtVerify(token, USER_SECRET);
+    const { payload } = await jwtVerify(
+      token,
+      getSecret("USER_JWT_SECRET", "dev-user-secret-change-me")
+    );
     if (payload.type !== "user") return null;
     return payload as { id: string; email: string; type: string };
   } catch {

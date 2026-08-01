@@ -146,7 +146,7 @@ model Withdrawal {
   fee           Float    @default(0)
   netAmount     Float
   destination   String   // wallet address or payment details
-  status        String   @default("pending") // pending | processing | completed | rejected
+  status        String   @default("pending") // pending | processing | approved | completed | rejected
   txid          String?
   adminNote     String?
   processedBy   String?  // admin id

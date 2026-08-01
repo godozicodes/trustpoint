@@ -3,41 +3,77 @@
 import { useEffect, useState } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 
+const labels: Record<string, string> = {
+  platform_name: "Platform name",
+  support_email: "Support email",
+  support_whatsapp: "Support WhatsApp",
+  maintenance_mode: "Maintenance mode (true/false)",
+  min_trade_amount: "Minimum trade amount",
+};
+
 export default function AdminSettingsPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
-  const [msg, setMsg] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    // Placeholder — settings API can be expanded
-    setSettings({
-      platform_name: "Trustpoint",
-      support_email: "support@trustpoint.com",
-      support_whatsapp: "",
-      maintenance_mode: "false",
-    });
+    fetch("/api/admin/settings")
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Could not load settings");
+        return data;
+      })
+      .then((data) => setSettings(data.settings || {}))
+      .catch((err) => setError(err.message));
   }, []);
+
+  const save = async () => {
+    setSaving(true);
+    setMessage("");
+    setError("");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ settings }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not save settings");
+      setMessage("Settings saved.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not save settings");
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <AdminShell>
-      <h1 className="text-xl font-semibold mb-6">Platform Settings</h1>
+      <h1 className="text-xl font-semibold mb-2">Platform Settings</h1>
+      <p className="text-sm text-slate-500 mb-6">
+        These values are stored in the database and used by platform services.
+      </p>
       <div className="bg-[#111827] border border-slate-800 rounded-xl p-6 max-w-lg space-y-4">
         {Object.entries(settings).map(([key, value]) => (
           <div key={key}>
-            <label className="block text-xs text-slate-500 mb-1.5">{key}</label>
+            <label className="block text-xs text-slate-500 mb-1.5">{labels[key] || key}</label>
             <input
               value={value}
-              onChange={(e) => setSettings({ ...settings, [key]: e.target.value })}
+              onChange={(event) => setSettings({ ...settings, [key]: event.target.value })}
               className="w-full bg-[#0b0e11] border border-slate-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-blue-500"
             />
           </div>
         ))}
         <button
-          onClick={() => setMsg("Settings save API ready to wire to PlatformSetting table")}
-          className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-sm"
+          onClick={save}
+          disabled={saving}
+          className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm"
         >
-          Save settings
+          {saving ? "Saving…" : "Save settings"}
         </button>
-        {msg && <p className="text-sm text-slate-400">{msg}</p>}
+        {message && <p className="text-sm text-emerald-400">{message}</p>}
+        {error && <p className="text-sm text-red-400">{error}</p>}
       </div>
     </AdminShell>
   );

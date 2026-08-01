@@ -5,9 +5,10 @@ Full-stack multi-asset trading platform with a **real, database-backed Admin Das
 ## What's included
 
 ### User side
-- Landing, signup (name / email / phone / country), verification + username flow
-- Dashboard, Trade terminal, Deposit page
+- Landing and real database-backed signup/login
+- Authenticated dashboard, Trade terminal, Deposit and Withdrawal pages
 - Deposit methods loaded from **database** (admin-controlled wallet addresses)
+- Deposit submission/history and withdrawal request/history
 - Dark / Light mode
 
 ### Admin panel (`/admin`)
@@ -16,7 +17,9 @@ Full-stack multi-asset trading platform with a **real, database-backed Admin Das
 - **User management** — search, enable/disable accounts, balances
 - **Deposit methods** — set/replace wallet addresses, min amounts, enable/disable (NO hardcoded wallets)
 - **Deposits** — review, approve (credits user balance), reject
-- Withdrawals / Support / Settings structure (schema ready)
+- **Withdrawals** — process, approve, reject with reason, complete with transaction reference
+- **Settings** — database-backed platform and support values
+- Support structure (schema ready)
 
 ## Setup (first time)
 
@@ -24,7 +27,12 @@ Full-stack multi-asset trading platform with a **real, database-backed Admin Das
 cd trustpoint
 npm install
 
-# Create DB tables + seed admin + deposit methods
+# Configure secrets before seeding
+export ADMIN_SEED_PASSWORD="replace-with-a-strong-password"
+export ADMIN_JWT_SECRET="replace-with-a-long-random-secret"
+export USER_JWT_SECRET="replace-with-a-different-long-random-secret"
+
+# Create DB tables + seed admin + payment methods
 npx prisma db push
 npx tsx prisma/seed.ts
 
@@ -35,11 +43,8 @@ Open:
 - Site: http://localhost:3000
 - Admin: http://localhost:3000/admin/login
 
-### Default admin (CHANGE AFTER FIRST LOGIN)
-```
-Email:    admin@trustpoint.com
-Password: Admin@TrustPoint2026
-```
+The seeded admin email defaults to `admin@trustpoint.com`. Set `ADMIN_SEED_EMAIL`
+to use a different address. No default password is stored in the repository.
 
 ## Important rules enforced
 
@@ -50,10 +55,15 @@ Password: Admin@TrustPoint2026
 5. Approving a deposit in admin **credits the user's balance** in the database.
 6. Admin passwords are bcrypt-hashed; sessions use signed JWTs.
 
-## Database
+## Database and deployment
 
 SQLite by default (`prisma/dev.db`) for easy local development.
-Schema is in `prisma/schema.prisma` — switch `provider` to `postgresql` for production.
+Schema is in `prisma/schema.prisma`.
+
+**Do not use SQLite for a Vercel production deployment.** Vercel functions do not
+provide durable local database storage. Configure a managed PostgreSQL database,
+change the Prisma datasource provider to `postgresql`, run the schema migration,
+and set `DATABASE_URL` in Vercel before enabling real user accounts.
 
 ## Scripts
 
@@ -66,6 +76,6 @@ Schema is in `prisma/schema.prisma` — switch `provider` to `postgresql` for pr
 
 ## Security notes
 
-- Change `ADMIN_JWT_SECRET` and `USER_JWT_SECRET` in `.env` for production
-- Change the default admin password immediately
+- Set unique `ADMIN_JWT_SECRET` and `USER_JWT_SECRET` values in production
+- Set `ADMIN_SEED_PASSWORD` only while seeding the initial administrator
 - Never commit `.env` or `*.db` files

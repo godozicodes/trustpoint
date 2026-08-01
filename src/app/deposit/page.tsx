@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Navbar } from "@/components/Navbar";
-import Link from "next/link";
 
 type Method = {
   id: string;
@@ -19,10 +18,11 @@ type Method = {
 
 type HistoryItem = {
   id: string;
-  method: string;
   amount: number;
-  date: string;
+  txid: string | null;
+  createdAt: string;
   status: string;
+  method: { name: string; symbol: string; network: string | null };
 };
 
 const ICONS: Record<string, { bg: string; color: string; label: string }> = {
@@ -40,31 +40,39 @@ export default function DepositPage() {
   const [selected, setSelected] = useState<Method | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [proofMethod, setProofMethod] = useState("");
-  const [proofFile, setProofFile] = useState<File | null>(null);
+  const [txid, setTxid] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [toast, setToast] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    fetch("/api/deposit-methods")
-      .then((r) => r.json())
-      .then((d) => setMethods(d.methods || []))
-      .catch(console.error);
+  const loadHistory = useCallback(async () => {
+    const res = await fetch("/api/deposits");
+    const data = await res.json();
+    if (res.status === 401) {
+      window.location.href = "/login";
+      return;
+    }
+    if (!res.ok) throw new Error(data.error || "Could not load deposits");
+    setHistory(data.deposits || []);
   }, []);
 
   useEffect(() => {
-    if (!selected?.walletAddress) {
-      setQrDataUrl(null);
-      return;
-    }
-    // Generate QR via public API (no extra package needed on client)
-    const url = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(selected.walletAddress)}`;
-    setQrDataUrl(url);
-  }, [selected]);
+    const timer = window.setTimeout(() => {
+      Promise.all([
+        fetch("/api/deposit-methods").then((res) => res.json()),
+        loadHistory(),
+      ])
+        .then(([methodData]) => setMethods(methodData.methods || []))
+        .catch(() => setToast("Could not load deposit details"));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [loadHistory]);
+
+  const qrDataUrl = selected?.walletAddress
+    ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(selected.walletAddress)}`
+    : null;
 
   const openDeposit = (m: Method) => {
     setSelected(m);
@@ -86,25 +94,28 @@ export default function DepositPage() {
       return;
     }
     setSubmitting(true);
-    // Prototype: record locally; later wire to API that creates Deposit + stores proof
-    const methodName = methods.find((m) => m.id === proofMethod || m.slug === proofMethod)?.name || proofMethod;
-    setHistory((h) => [
-      {
-        id: String(Date.now()),
-        method: methodName,
-        amount: Number(amount),
-        date: new Date().toLocaleString(),
-        status: "pending",
-      },
-      ...h,
-    ]);
-    setToast("Deposit proof submitted — pending review");
-    setAmount("");
-    setProofMethod("");
-    setProofFile(null);
-    if (fileRef.current) fileRef.current.value = "";
-    setSubmitting(false);
-    setTimeout(() => setToast(""), 3000);
+    try {
+      const res = await fetch("/api/deposits", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ methodId: proofMethod, amount: Number(amount), txid }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setToast(data.error || "Could not submit deposit");
+        return;
+      }
+      setToast("Deposit submitted — pending admin review");
+      setAmount("");
+      setProofMethod("");
+      setTxid("");
+      await loadHistory();
+    } catch {
+      setToast("Could not submit deposit");
+    } finally {
+      setSubmitting(false);
+      setTimeout(() => setToast(""), 3500);
+    }
   };
 
   const isPaypal = selected?.slug === "paypal";
@@ -202,13 +213,13 @@ export default function DepositPage() {
               </select>
             </div>
             <div>
-              <label className="block text-sm text-muted mb-1.5">Proof of Payment (Screenshot)</label>
+              <label className="block text-sm text-muted mb-1.5">Transaction ID / reference</label>
               <input
-                ref={fileRef}
-                type="file"
-                accept="image/*"
-                onChange={(e) => setProofFile(e.target.files?.[0] || null)}
-                className="w-full text-sm text-muted file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-accent/10 file:text-accent file:text-sm file:font-medium"
+                type="text"
+                value={txid}
+                onChange={(e) => setTxid(e.target.value)}
+                placeholder="Optional blockchain TXID or payment reference"
+                className="w-full bg-background border border-card-border rounded-xl px-4 py-3 text-sm outline-none focus:border-accent"
               />
             </div>
             <button
@@ -252,9 +263,9 @@ export default function DepositPage() {
                   {history.map((h, i) => (
                     <tr key={h.id} className="border-b border-card-border/50">
                       <td className="px-4 py-3 text-muted">{i + 1}</td>
-                      <td className="px-4 py-3">{h.method}</td>
+                      <td className="px-4 py-3">{h.method.name}</td>
                       <td className="px-4 py-3 font-mono">${h.amount.toLocaleString()}</td>
-                      <td className="px-4 py-3 text-xs text-muted">{h.date}</td>
+                      <td className="px-4 py-3 text-xs text-muted">{new Date(h.createdAt).toLocaleString()}</td>
                       <td className="px-4 py-3">
                         <span className="text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400">
                           {h.status}
