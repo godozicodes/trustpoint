@@ -98,8 +98,6 @@ const faqs = [
   { question: "Can I see the status of my withdrawal?", answer: "Yes. Withdrawal requests remain in your history with their method, amount, destination, date and current review status." },
 ];
 
-const fundingLevels = [250, 500, 1_000, 2_500, 5_000, 10_000, 20_000];
-
 export default function LandingPage() {
   return (
     <div className="min-h-screen overflow-hidden bg-background">
@@ -227,24 +225,6 @@ export default function LandingPage() {
                 <span className="text-xs font-medium text-blue-100">Get started</span>
                 <span className="flex items-end justify-between gap-4 font-semibold">Create an account <span className="text-xl">→</span></span>
               </Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="px-5 py-24 sm:px-8 lg:py-32">
-          <div className="mx-auto max-w-6xl">
-            <div className="mx-auto max-w-3xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.22em] text-accent">Funding guide</p>
-              <h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Choose an account funding level.</h2>
-              <p className="mt-5 text-sm leading-7 text-muted">These levels describe funding amounts only. They do not promise or guarantee profit, yield, bonuses or investment returns.</p>
-            </div>
-            <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {fundingLevels.map((amount, index) => (
-                <article key={amount} className="overflow-hidden rounded-2xl border border-card-border bg-card">
-                  <div className="bg-[#0b0e11] px-5 py-4 text-white"><p className="text-xs text-slate-400">Level {index + 1}</p><h3 className="mt-1 font-semibold">{index === 0 ? "Starter" : index < 3 ? "Core" : index < 5 ? "Advanced" : "Premier"} funding</h3></div>
-                  <div className="p-5"><p className="text-xs text-muted">Funding amount</p><p className="mt-2 text-2xl font-semibold">${amount.toLocaleString()}</p><p className="mt-4 text-xs leading-5 text-muted">Transaction records, account history and customer-care access included.</p><Link href="/signup" className="mt-5 block rounded-xl border border-card-border px-4 py-3 text-center text-sm font-semibold hover:border-accent/40">Create account</Link></div>
-                </article>
-              ))}
             </div>
           </div>
         </section>
