@@ -28,7 +28,7 @@ cd trustpoint
 npm install
 
 # Configure secrets before seeding
-export NEON_URL="postgresql://..."
+export NEON_DATABASE_URL="postgresql://..."
 export ADMIN_SEED_PASSWORD="replace-with-a-strong-password"
 export ADMIN_JWT_SECRET="replace-with-a-long-random-secret"
 export USER_JWT_SECRET="replace-with-a-different-long-random-secret"
@@ -62,8 +62,10 @@ TrustPoint uses managed PostgreSQL through Neon. The Prisma schema is in
 `prisma/schema.prisma`, and deployment migrations are stored in
 `prisma/migrations`.
 
-The Vercel Neon integration supplies `NEON_URL` to Production and Preview.
-`npm run build` applies pending migrations before building the Next.js app.
+The Vercel Neon integration supplies `NEON_DATABASE_URL` and
+`NEON_DATABASE_URL_UNPOOLED` to Production and Preview. Runtime queries use the
+pooled URL, while migrations use the direct unpooled URL. `npm run build` applies
+pending migrations before building the Next.js app.
 
 ## Scripts
 
