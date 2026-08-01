@@ -81,10 +81,10 @@ export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app
           <Logo />
         </Link>
         <nav className="hidden md:flex items-center gap-8 text-sm text-muted">
-          <Link href="#features" className="hover:text-foreground transition">Markets</Link>
-          <Link href="#features" className="hover:text-foreground transition">Pricing</Link>
-          <Link href="#features" className="hover:text-foreground transition">About</Link>
-          <Link href="#features" className="hover:text-foreground transition">Support</Link>
+          <Link href="#markets" className="hover:text-foreground transition">Markets</Link>
+          <Link href="#platform" className="hover:text-foreground transition">Platform</Link>
+          <Link href="#funding" className="hover:text-foreground transition">Funding</Link>
+          <Link href="#support" className="hover:text-foreground transition">Support</Link>
         </nav>
         <div className="flex items-center gap-3">
           <ThemeToggle />
