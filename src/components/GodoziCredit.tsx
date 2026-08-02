@@ -1,0 +1,23 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
+const LOGO_SRC = "data:image/png;base64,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";
+
+export function GodoziCredit() {
+  const pathname = usePathname();
+  const show = pathname === "/" || pathname === "/admin";
+
+  if (!show) return null;
+
+  return (
+    <div className="border-t border-card-border bg-[#090b0f] px-5 py-7 text-white">
+      <div className="mx-auto flex max-w-6xl flex-col items-center justify-center gap-3 text-center sm:flex-row">
+        <img src={LOGO_SRC} alt="GodoziCodes logo" className="h-14 w-14 rounded-full bg-white object-contain p-1" />
+        <p className="text-sm text-slate-400">
+          Designed &amp; Developed by <span className="font-semibold text-white">godozicodes</span>
+        </p>
+      </div>
+    </div>
+  );
+}
