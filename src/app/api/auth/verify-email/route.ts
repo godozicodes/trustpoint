@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createUserToken } from "@/lib/auth";
+import { createUserToken, verifyPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 export async function POST(req: NextRequest) {
@@ -15,7 +15,6 @@ export async function POST(req: NextRequest) {
     const otp = await prisma.otpCode.findFirst({
       where: {
         email,
-        code,
         purpose: "signup",
         used: false,
         expiresAt: { gt: new Date() },
@@ -23,12 +22,15 @@ export async function POST(req: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    if (!otp || !otp.userId) {
+    if (!otp || !otp.userId || !(await verifyPassword(code, otp.code))) {
       return NextResponse.json({ error: "Invalid or expired verification code" }, { status: 400 });
     }
 
     const user = await prisma.$transaction(async (tx) => {
-      await tx.otpCode.update({ where: { id: otp.id }, data: { used: true } });
+      await tx.otpCode.updateMany({
+        where: { email, purpose: "signup", used: false },
+        data: { used: true },
+      });
       return tx.user.update({
         where: { id: otp.userId! },
         data: { emailVerified: true, isVerified: true },
