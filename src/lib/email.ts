@@ -12,7 +12,8 @@ export async function sendOtpEmail({
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) throw new Error("RESEND_API_KEY is not configured");
 
-  const from = process.env.EMAIL_FROM || "TrustPoint <onboarding@resend.dev>";
+  const domain = process.env.RESEND_EMAIL_DOMAIN || "trustpointfx.com";
+  const from = process.env.EMAIL_FROM || `TrustPoint <no-reply@${domain}>`;
   const title = purpose === "signup" ? "Verify your TrustPoint account" : "Reset your TrustPoint password";
   const intro = purpose === "signup"
     ? "Use this verification code to finish creating your TrustPoint account."
