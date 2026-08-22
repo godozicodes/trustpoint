@@ -6,6 +6,7 @@ import { ActivityToast } from "@/components/ActivityToast";
 import { SupportWidget } from "@/components/SupportWidget";
 import { GodoziCredit } from "@/components/GodoziCredit";
 import { PwaRegister } from "@/components/PwaRegister";
+import { ExchangeApiLinkFix } from "@/components/ExchangeApiLinkFix";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -59,6 +60,7 @@ export default function RootLayout({
           <ActivityToast />
           <SupportWidget />
           <PwaRegister />
+          <ExchangeApiLinkFix />
         </ThemeProvider>
       </body>
     </html>
