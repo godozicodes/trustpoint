@@ -160,7 +160,8 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         connected: true,
-        readOnly: true,
+        tradeEnabled: Boolean(stored.tradeEnabled),
+        withdrawalsEnabled: false,
         apiKeyHint: stored.apiKeyHint,
         lastSyncedAt,
         copyTrading: {
