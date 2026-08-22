@@ -10,6 +10,7 @@ const nav = [
   { href: "/admin/deposits", label: "Deposits" },
   { href: "/admin/deposit-methods", label: "Deposit Methods" },
   { href: "/admin/withdrawals", label: "Withdrawals" },
+  { href: "/admin/exchanges", label: "Exchange Accounts" },
   { href: "/admin/support", label: "Support" },
   { href: "/admin/settings", label: "Settings" },
 ];
