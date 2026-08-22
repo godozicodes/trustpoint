@@ -71,6 +71,9 @@ async function main() {
     { key: "support_telegram", value: "" },
     { key: "maintenance_mode", value: "false" },
     { key: "min_trade_amount", value: "10" },
+    { key: "copy_trading_master_name", value: "TrustPointFX" },
+    { key: "copy_trading_bybit_url", value: "" },
+    { key: "copy_trading_enabled", value: "true" },
   ];
   for (const s of settings) {
     await prisma.platformSetting.upsert({
