@@ -4,11 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Navbar } from "./Navbar";
 
-type IconName = "dashboard" | "markets" | "deposit" | "withdraw";
+type IconName = "dashboard" | "markets" | "copy" | "deposit" | "withdraw";
 
 const navigation: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/dashboard", label: "Overview", icon: "dashboard" },
   { href: "/trade", label: "Markets", icon: "markets" },
+  { href: "/copy-trading", label: "Copy", icon: "copy" },
   { href: "/deposit", label: "Deposit", icon: "deposit" },
   { href: "/withdraw", label: "Withdraw", icon: "withdraw" },
 ];
@@ -17,6 +18,7 @@ function NavIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
     dashboard: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
     markets: <><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 6-7" /></>,
+    copy: <><path d="M8 7h9a4 4 0 0 1 4 4v6" /><path d="m18 14 3 3 3-3" /><path d="M16 17H7a4 4 0 0 1-4-4V7" /><path d="M6 10 3 7 0 10" /></>,
     deposit: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 16V8m-3 3 3-3 3 3" /></>,
     withdraw: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 8v8m-3-3 3 3 3-3" /></>,
   };
@@ -64,23 +66,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="mt-auto rounded-2xl bg-gradient-to-br from-accent/15 to-violet-500/10 p-4">
-            <p className="text-sm font-medium">Funding methods</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">Wallet details are shown only after an administrator adds and enables them.</p>
-            <Link href="/deposit" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">View methods →</Link>
+            <p className="text-sm font-medium">Copy trading</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Follow the TrustPointFX strategy through its connected execution provider.</p>
+            <Link href="/copy-trading" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Open copy desk →</Link>
           </div>
         </aside>
 
         <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
       </div>
 
-      <nav className="fixed inset-x-3 bottom-3 z-50 grid grid-cols-4 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-3 bottom-3 z-50 grid grid-cols-5 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
         {navigation.map((item) => {
           const active = pathname === item.href;
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2 text-[10px] font-medium ${active ? "bg-accent/10 text-accent" : "text-muted"}`}
+              className={`flex flex-col items-center gap-1 rounded-xl px-1.5 py-2 text-[10px] font-medium ${active ? "bg-accent/10 text-accent" : "text-muted"}`}
             >
               <NavIcon name={item.icon} />
               {item.label}
