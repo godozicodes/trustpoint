@@ -90,24 +90,11 @@ async function syncConnection(connection: ParsedConnection) {
       }>;
     }>("/v5/account/wallet-balance", { accountType: "UNIFIED" }, connection.apiKey, connection.apiSecret);
 
-    const overview = await bybitGet<{
-      totalEquity?: string;
-      list?: Array<{
-        accountType?: string;
-        totalEquity?: string;
-        categories?: Array<{ category?: string; equity?: string }>;
-      }>;
-    }>("/v5/asset/asset-overview", { valuationCurrency: "USD" }, connection.apiKey, connection.apiSecret).catch(() => null);
-
     const account = wallet.list?.[0] || {};
-    const copy = overview?.list
-      ?.find((item) => item.accountType === "CopyTrading")
-      ?.categories?.find((item) => item.category === "Copy Trading Classic");
 
     return {
-      totalUsd: n(overview?.totalEquity) || n(account.totalEquity),
+      totalUsd: n(account.totalEquity),
       availableUsd: n(account.totalAvailableBalance),
-      copyTradingUsd: n(copy?.equity),
       unrealizedPnl: n(account.totalPerpUPL),
       valuation: "full" as const,
     };
@@ -126,7 +113,7 @@ async function syncConnection(connection: ParsedConnection) {
       const usdValue = stable.has(asset.asset) ? amount : amount * (prices.get(`${asset.asset}USDT`) || 0);
       return sum + usdValue;
     }, 0);
-    return { totalUsd, availableUsd: undefined, copyTradingUsd: undefined, unrealizedPnl: undefined, valuation: "estimated" as const };
+    return { totalUsd, availableUsd: undefined, unrealizedPnl: undefined, valuation: "estimated" as const };
   }
 
   if (connection.provider === "okx") {
@@ -139,7 +126,6 @@ async function syncConnection(connection: ParsedConnection) {
     return {
       totalUsd: n(account.totalEq),
       availableUsd: n(account.availEq),
-      copyTradingUsd: undefined,
       unrealizedPnl: (account.details || []).reduce((sum, item) => sum + n(item.upl), 0),
       valuation: "full" as const,
     };
@@ -148,7 +134,7 @@ async function syncConnection(connection: ParsedConnection) {
   const balances = await krakenPost<Record<string, string>>("/0/private/Balance", {}, connection.apiKey, connection.apiSecret);
   const stable = new Set(["ZUSD", "USD", "USDT", "USDC", "ZUSDT", "ZUSDC"]);
   const totalUsd = Object.entries(balances).reduce((sum, [symbol, raw]) => sum + (stable.has(symbol) ? n(raw) : 0), 0);
-  return { totalUsd, availableUsd: undefined, copyTradingUsd: undefined, unrealizedPnl: undefined, valuation: "partial" as const };
+  return { totalUsd, availableUsd: undefined, unrealizedPnl: undefined, valuation: "partial" as const };
 }
 
 export async function GET(req: NextRequest) {
