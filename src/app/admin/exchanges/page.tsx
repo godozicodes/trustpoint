@@ -114,7 +114,7 @@ export default function AdminExchangesPage() {
           <div>
             <h1 className="text-xl font-semibold">Exchange Accounts</h1>
             <p className="mt-1 max-w-3xl text-sm text-slate-500">
-              Read-only visibility into users&apos; connected exchanges. API secrets are never returned to this admin page.
+              Admin can inspect balances and connection health. Connected user keys may have trading permission, but API secrets are never returned to this page and external withdrawals remain disabled.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -132,7 +132,7 @@ export default function AdminExchangesPage() {
             ["Connected accounts", String(totals.accounts), `${totals.users} users`],
             ["Visible external value", money(totals.external), "Provider-reported / estimated"],
             ["Bybit copy equity", money(totals.copy), "Copy Trading Classic only"],
-            ["Admin access", "Read only", "No trading or withdrawal keys"],
+            ["Connection policy", "Trade enabled", "Withdrawals / external transfers blocked"],
           ].map(([label, value, note]) => (
             <div key={label} className="rounded-xl border border-slate-800 bg-[#111827] p-4">
               <p className="text-xs text-slate-500">{label}</p>
@@ -214,7 +214,8 @@ export default function AdminExchangesPage() {
                         {account.provider !== "bybit" && account.unrealizedPnl === undefined && <span className="text-xs text-slate-600">—</span>}
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-500">
-                        <div>Read-only</div>
+                        <div>Trade-enabled key</div>
+                        <div className="mt-0.5 text-[10px] text-emerald-500">No external withdrawal permission</div>
                         <div className="mt-1">{account.lastSyncedAt ? new Date(account.lastSyncedAt).toLocaleString() : "Not synced yet"}</div>
                       </td>
                       <td className="px-4 py-3">
@@ -225,7 +226,7 @@ export default function AdminExchangesPage() {
                         >
                           {assisting === assistId ? "Opening…" : "Open assistance"}
                         </button>
-                        <p className="mt-2 max-w-[190px] text-[10px] leading-4 text-slate-600">Creates a support case. It does not move funds from the user&apos;s exchange.</p>
+                        <p className="mt-2 max-w-[190px] text-[10px] leading-4 text-slate-600">Creates a support case. It does not bypass the user&apos;s exchange withdrawal authorization.</p>
                       </td>
                     </tr>
                   );
