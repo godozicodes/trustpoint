@@ -42,6 +42,9 @@ export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app
               <Link href="/trade" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
                 Markets
               </Link>
+              <Link href="/copy-trading" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
+                Copy Trading
+              </Link>
               <Link href="/deposit" className="px-3 py-1.5 rounded-md hover:bg-card-border/60 text-muted hover:text-foreground transition">
                 Deposit
               </Link>
@@ -82,6 +85,7 @@ export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app
         </Link>
         <nav className="hidden md:flex items-center gap-8 text-sm text-muted">
           <Link href="#markets" className="hover:text-foreground transition">Markets</Link>
+          <Link href="/copy-trading" className="hover:text-foreground transition">Copy Trading</Link>
           <Link href="#platform" className="hover:text-foreground transition">Platform</Link>
           <Link href="#funding" className="hover:text-foreground transition">Funding</Link>
           <Link href="#support" className="hover:text-foreground transition">Support</Link>
