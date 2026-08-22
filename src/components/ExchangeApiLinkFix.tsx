@@ -2,6 +2,13 @@
 
 import { useEffect } from "react";
 
+const DIRECT_API_LINKS = {
+  bybit: { name: "Bybit", url: "https://www.bybit.com/app/user/api-management" },
+  binance: { name: "Binance", url: "https://www.binance.com/en/my/settings/api-management" },
+  okx: { name: "OKX", url: "https://www.okx.com/account/my-api" },
+  kraken: { name: "Kraken", url: "https://pro.kraken.com/app/settings/api" },
+} as const;
+
 function providerFor(url: URL) {
   const host = url.hostname.toLowerCase();
   if (host.includes("bybit.com")) return "bybit";
@@ -24,6 +31,8 @@ export function ExchangeApiLinkFix() {
   useEffect(() => {
     const rewriteLinks = () => {
       document.querySelectorAll<HTMLAnchorElement>("a[href]").forEach((anchor) => {
+        if (anchor.dataset.directApiLink === "true") return;
+
         let url: URL;
         try {
           url = new URL(anchor.href, window.location.href);
@@ -42,8 +51,43 @@ export function ExchangeApiLinkFix() {
       });
     };
 
-    rewriteLinks();
-    const observer = new MutationObserver(rewriteLinks);
+    const addDirectCreateLinks = () => {
+      if (window.location.pathname !== "/exchanges/api-setup") return;
+
+      Object.entries(DIRECT_API_LINKS).forEach(([provider, info]) => {
+        const card = document.getElementById(provider);
+        if (!card || card.querySelector(`[data-api-create-box="${provider}"]`)) return;
+
+        const box = document.createElement("div");
+        box.dataset.apiCreateBox = provider;
+        box.className = "mt-4 rounded-xl border border-blue-400/15 bg-blue-400/[.045] p-4";
+
+        const title = document.createElement("p");
+        title.className = "text-[11px] font-semibold uppercase tracking-[.14em] text-blue-300";
+        title.textContent = "Official create API page";
+
+        const link = document.createElement("a");
+        link.href = info.url;
+        link.dataset.directApiLink = "true";
+        link.className = "mt-3 inline-flex rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500";
+        link.textContent = `Open ${info.name} API Management / Create Key ↗`;
+
+        const raw = document.createElement("p");
+        raw.className = "mt-3 break-all font-mono text-[11px] leading-5 text-slate-500";
+        raw.textContent = info.url;
+
+        box.append(title, link, raw);
+        card.appendChild(box);
+      });
+    };
+
+    const refresh = () => {
+      rewriteLinks();
+      addDirectCreateLinks();
+    };
+
+    refresh();
+    const observer = new MutationObserver(refresh);
     observer.observe(document.body, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, []);
