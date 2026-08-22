@@ -12,7 +12,12 @@ import {
 type ApiKeyInfo = {
   readOnly: number;
   apiKey: string;
-  permissions?: Record<string, string[]>;
+  permissions?: {
+    ContractTrade?: string[];
+    Spot?: string[];
+    Wallet?: string[];
+    Options?: string[];
+  };
 };
 
 type WalletResult = {
@@ -37,7 +42,8 @@ export async function GET(req: NextRequest) {
       apiKeyHint: stored.apiKeyHint,
       connectedAt: stored.connectedAt,
       lastSyncedAt: stored.lastSyncedAt || row.updatedAt.toISOString(),
-      readOnly: true,
+      tradeEnabled: Boolean(stored.tradeEnabled),
+      withdrawalsEnabled: false,
     });
   } catch {
     return NextResponse.json({ connected: false });
@@ -63,9 +69,31 @@ export async function POST(req: NextRequest) {
 
   try {
     const info = await bybitGet<ApiKeyInfo>("/v5/user/query-api", {}, apiKey, apiSecret);
-    if (Number(info.readOnly) !== 1) {
+
+    if (Number(info.readOnly) !== 0) {
       return NextResponse.json(
-        { error: "For safety, TrustPoint only accepts a Read-Only Bybit API key. Disable all trading and withdrawal access, then try again." },
+        { error: "Create a Bybit Read-Write API key with Spot or Contract trading enabled. Keep withdrawals and wallet transfers disabled." },
+        { status: 400 }
+      );
+    }
+
+    const permissions = info.permissions || {};
+    const tradeEnabled =
+      (permissions.ContractTrade || []).includes("Order") ||
+      (permissions.Spot || []).includes("SpotTrade") ||
+      (permissions.Options || []).includes("OptionsTrade");
+    if (!tradeEnabled) {
+      return NextResponse.json(
+        { error: "Enable Spot or Contract trading permission on the Bybit API key" },
+        { status: 400 }
+      );
+    }
+
+    const walletPermissions = permissions.Wallet || [];
+    const unsafeWalletPermissions = ["Withdraw", "AccountTransfer", "SubMemberTransfer"];
+    if (walletPermissions.some((permission) => unsafeWalletPermissions.includes(permission))) {
+      return NextResponse.json(
+        { error: "Disable Bybit withdrawal and wallet-transfer permissions before connecting" },
         { status: 400 }
       );
     }
@@ -87,6 +115,8 @@ export async function POST(req: NextRequest) {
       apiKeyHint: maskApiKey(apiKey),
       connectedAt: now,
       lastSyncedAt: now,
+      tradeEnabled: true,
+      withdrawalsEnabled: false,
     };
 
     await prisma.platformSetting.upsert({
@@ -99,7 +129,8 @@ export async function POST(req: NextRequest) {
       success: true,
       connected: true,
       apiKeyHint: stored.apiKeyHint,
-      readOnly: true,
+      tradeEnabled: true,
+      withdrawalsEnabled: false,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Could not connect to Bybit";
