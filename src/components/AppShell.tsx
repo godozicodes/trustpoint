@@ -4,12 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Navbar } from "./Navbar";
 
-type IconName = "dashboard" | "markets" | "accounts" | "deposit" | "withdraw";
+type IconName = "dashboard" | "markets" | "deposit" | "withdraw";
 
 const navigation: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/dashboard", label: "Overview", icon: "dashboard" },
   { href: "/trade", label: "Markets", icon: "markets" },
-  { href: "/wallet", label: "Wallet", icon: "accounts" },
   { href: "/deposit", label: "Deposit", icon: "deposit" },
   { href: "/withdraw", label: "Withdraw", icon: "withdraw" },
 ];
@@ -18,7 +17,6 @@ function NavIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
     dashboard: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
     markets: <><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 6-7" /></>,
-    accounts: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9h10M7 13h4M15 13h2" /></>,
     deposit: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 16V8m-3 3 3-3 3 3" /></>,
     withdraw: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 8v8m-3-3 3 3 3-3" /></>,
   };
@@ -64,18 +62,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
           </nav>
-
-          <div className="mt-auto rounded-2xl bg-gradient-to-br from-accent/15 to-violet-500/10 p-4">
-            <p className="text-sm font-medium">Wallet connections</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">Connect a normal crypto wallet without API keys. Exchange API connections remain available as an advanced option.</p>
-            <Link href="/wallet" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Connect wallet →</Link>
-          </div>
         </aside>
 
         <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
       </div>
 
-      <nav className="fixed inset-x-2 bottom-2 z-50 grid grid-cols-5 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-2 bottom-2 z-50 grid grid-cols-4 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
         {navigation.map((item) => {
           const active = pathname === item.href;
           return (
