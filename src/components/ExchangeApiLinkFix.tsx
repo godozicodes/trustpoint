@@ -2,12 +2,14 @@
 
 import { useEffect } from "react";
 
-const API_PATH_MARKERS = [
-  "/app/user/api-management",
-  "/my/settings/api-management",
-  "/account/my-api",
-  "/u/security/api",
-];
+function providerFor(url: URL) {
+  const host = url.hostname.toLowerCase();
+  if (host.includes("bybit.com")) return "bybit";
+  if (host.includes("binance.com")) return "binance";
+  if (host.includes("okx.com")) return "okx";
+  if (host.includes("kraken.com")) return "kraken";
+  return "";
+}
 
 export function ExchangeApiLinkFix() {
   useEffect(() => {
@@ -23,10 +25,20 @@ export function ExchangeApiLinkFix() {
         return;
       }
 
-      if (!API_PATH_MARKERS.some((marker) => url.pathname.includes(marker))) return;
+      const provider = providerFor(url);
+      if (!provider) return;
+
+      const isApiManagement =
+        url.pathname.includes("api-management") ||
+        url.pathname.includes("my-api") ||
+        url.pathname.includes("settings/api") ||
+        url.pathname.includes("security/api");
+
+      if (!isApiManagement) return;
 
       event.preventDefault();
-      window.location.assign(url.toString());
+      event.stopPropagation();
+      window.location.assign(`/exchanges/api-setup#${provider}`);
     };
 
     document.addEventListener("click", handleClick, true);
