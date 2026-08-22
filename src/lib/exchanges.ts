@@ -11,6 +11,8 @@ export type StoredExchangeConnection = {
   apiKeyHint: string;
   connectedAt: string;
   lastSyncedAt?: string;
+  tradeEnabled?: boolean;
+  withdrawalsEnabled?: boolean;
 };
 
 export function exchangeConnectionKey(provider: ExchangeProvider, userId: string) {
