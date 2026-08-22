@@ -35,27 +35,53 @@ async function parseJson<T>(response: Response, provider: string): Promise<T> {
   }
 }
 
+function signedBinanceQuery(
+  params: Record<string, string | number | boolean | undefined>,
+  apiSecret: string
+) {
+  const query = new URLSearchParams();
+  Object.entries(params)
+    .filter(([, value]) => value !== undefined)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .forEach(([key, value]) => query.set(key, String(value)));
+  query.set("timestamp", Date.now().toString());
+  query.set("recvWindow", "5000");
+  const signature = createHmac("sha256", apiSecret).update(query.toString()).digest("hex");
+  query.set("signature", signature);
+  return query;
+}
+
 export async function binanceGet<T>(
   path: string,
   params: Record<string, string | number | undefined>,
   apiKey: string,
   apiSecret: string
 ): Promise<T> {
-  const query = new URLSearchParams();
-  Object.entries(params)
-    .filter(([, value]) => value !== undefined)
-    .sort(([a], [b]) => a.localeCompare(b))
-    .forEach(([key, value]) => query.set(key, String(value)));
-
-  query.set("timestamp", Date.now().toString());
-  query.set("recvWindow", "5000");
-  const signature = createHmac("sha256", apiSecret).update(query.toString()).digest("hex");
-  query.set("signature", signature);
-
+  const query = signedBinanceQuery(params, apiSecret);
   const response = await fetch(`${BINANCE_BASE}${path}?${query.toString()}`, {
     method: "GET",
     cache: "no-store",
     headers: { "X-MBX-APIKEY": apiKey },
+  });
+  const data = await parseJson<T & { msg?: string; code?: number }>(response, "Binance");
+  if (!response.ok) throw new Error(data.msg || `Binance request failed (${response.status})`);
+  return data;
+}
+
+export async function binancePost<T>(
+  path: string,
+  params: Record<string, string | number | boolean | undefined>,
+  apiKey: string,
+  apiSecret: string
+): Promise<T> {
+  const query = signedBinanceQuery(params, apiSecret);
+  const response = await fetch(`${BINANCE_BASE}${path}?${query.toString()}`, {
+    method: "POST",
+    cache: "no-store",
+    headers: {
+      "X-MBX-APIKEY": apiKey,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
   });
   const data = await parseJson<T & { msg?: string; code?: number }>(response, "Binance");
   if (!response.ok) throw new Error(data.msg || `Binance request failed (${response.status})`);
