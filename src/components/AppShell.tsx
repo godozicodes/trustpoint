@@ -10,7 +10,7 @@ const navigation: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/dashboard", label: "Overview", icon: "dashboard" },
   { href: "/trade", label: "Markets", icon: "markets" },
   { href: "/copy-trading", label: "Copy", icon: "copy" },
-  { href: "/exchanges", label: "Accounts", icon: "accounts" },
+  { href: "/wallet", label: "Wallet", icon: "accounts" },
   { href: "/deposit", label: "Deposit", icon: "deposit" },
   { href: "/withdraw", label: "Withdraw", icon: "withdraw" },
 ];
@@ -68,9 +68,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="mt-auto rounded-2xl bg-gradient-to-br from-accent/15 to-violet-500/10 p-4">
-            <p className="text-sm font-medium">Exchange connections</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">Link read-only Bybit, Binance, OKX or Kraken accounts and mirror real balances inside TrustPoint.</p>
-            <Link href="/exchanges" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Manage exchanges →</Link>
+            <p className="text-sm font-medium">Wallet connections</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Connect a normal crypto wallet without API keys. Exchange API connections remain available as an advanced option.</p>
+            <Link href="/wallet" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Connect wallet →</Link>
           </div>
         </aside>
 
