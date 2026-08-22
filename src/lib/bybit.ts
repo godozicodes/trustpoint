@@ -44,6 +44,21 @@ export type BybitEnvelope<T> = {
   time?: number;
 };
 
+async function parseBybit<T>(response: Response) {
+  let data: BybitEnvelope<T>;
+  try {
+    data = (await response.json()) as BybitEnvelope<T>;
+  } catch {
+    throw new Error("Bybit returned an unreadable response");
+  }
+
+  if (!response.ok || data.retCode !== 0) {
+    const message = data.retMsg || `Bybit request failed (${response.status})`;
+    throw new Error(message);
+  }
+  return data.result;
+}
+
 export async function bybitGet<T>(
   path: string,
   params: Record<string, string | number | undefined>,
@@ -73,20 +88,33 @@ export async function bybitGet<T>(
       "Content-Type": "application/json",
     },
   });
+  return parseBybit<T>(response);
+}
 
-  let data: BybitEnvelope<T>;
-  try {
-    data = (await response.json()) as BybitEnvelope<T>;
-  } catch {
-    throw new Error("Bybit returned an unreadable response");
-  }
+export async function bybitPost<T>(
+  path: string,
+  body: Record<string, unknown>,
+  apiKey: string,
+  apiSecret: string
+): Promise<T> {
+  const timestamp = Date.now().toString();
+  const bodyString = JSON.stringify(body);
+  const payload = `${timestamp}${apiKey}${RECV_WINDOW}${bodyString}`;
+  const signature = createHmac("sha256", apiSecret).update(payload).digest("hex");
 
-  if (!response.ok || data.retCode !== 0) {
-    const message = data.retMsg || `Bybit request failed (${response.status})`;
-    throw new Error(message);
-  }
-
-  return data.result;
+  const response = await fetch(`${BYBIT_API_BASE}${path}`, {
+    method: "POST",
+    cache: "no-store",
+    headers: {
+      "X-BAPI-API-KEY": apiKey,
+      "X-BAPI-TIMESTAMP": timestamp,
+      "X-BAPI-RECV-WINDOW": RECV_WINDOW,
+      "X-BAPI-SIGN": signature,
+      "Content-Type": "application/json",
+    },
+    body: bodyString,
+  });
+  return parseBybit<T>(response);
 }
 
 export function connectionSettingKey(userId: string) {
