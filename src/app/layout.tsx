@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ActivityToast } from "@/components/ActivityToast";
+import { SupportWidget } from "@/components/SupportWidget";
 import { GodoziCredit } from "@/components/GodoziCredit";
 import { PwaRegister } from "@/components/PwaRegister";
 
@@ -57,26 +57,9 @@ export default function RootLayout({
           {children}
           <GodoziCredit />
           <ActivityToast />
+          <SupportWidget />
           <PwaRegister />
         </ThemeProvider>
-
-        <Script id="smartsupp-live-chat" strategy="afterInteractive">
-          {`
-            var _smartsupp = _smartsupp || {};
-            _smartsupp.key = '1f07da3f8fed87f13b5eb50b2b71e540d4bb278e';
-            window.smartsupp || (function(d) {
-              var s, c, o = smartsupp = function() { o._.push(arguments); };
-              o._ = [];
-              s = d.getElementsByTagName('script')[0];
-              c = d.createElement('script');
-              c.type = 'text/javascript';
-              c.charset = 'utf-8';
-              c.async = true;
-              c.src = 'https://www.smartsuppchat.com/loader.js?';
-              s.parentNode.insertBefore(c, s);
-            })(document);
-          `}
-        </Script>
       </body>
     </html>
   );
