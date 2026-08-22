@@ -1,10 +1,10 @@
 import { createHash, createHmac } from "crypto";
 import { decryptCredential, encryptCredential, maskApiKey } from "./bybit";
 
-export type ExchangeProvider = "binance" | "okx" | "kraken";
+export type ExchangeProvider = "bybit" | "binance" | "okx" | "kraken";
 
 export type StoredExchangeConnection = {
-  provider: ExchangeProvider;
+  provider?: ExchangeProvider;
   apiKey: string;
   apiSecret: string;
   passphrase?: string;
@@ -14,7 +14,9 @@ export type StoredExchangeConnection = {
 };
 
 export function exchangeConnectionKey(provider: ExchangeProvider, userId: string) {
-  return `exchange_connection:${provider}:${userId}`;
+  return provider === "bybit"
+    ? `bybit_connection:${userId}`
+    : `exchange_connection:${provider}:${userId}`;
 }
 
 export { decryptCredential, encryptCredential, maskApiKey };
