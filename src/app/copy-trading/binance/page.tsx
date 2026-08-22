@@ -53,7 +53,7 @@ export default function BinanceCopyTradingPage() {
               </div>
               <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-[-.04em] text-white sm:text-5xl lg:text-6xl">Use Binance lead traders from TrustPoint.</h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
-                Connect your Binance account to TrustPoint with a read-only key, browse Binance&apos;s live lead-trader marketplace, choose Spot or Futures copy trading, and keep your connected account value visible here.
+                Connect Binance with account-reading plus trading permission, browse Binance&apos;s live lead-trader marketplace, choose Spot or Futures copy trading, and keep your connected account value visible here.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 {connected ? (
@@ -70,7 +70,7 @@ export default function BinanceCopyTradingPage() {
                 <div>
                   <p className="text-xs uppercase tracking-[.16em] text-slate-500">Connected Binance account</p>
                   <p className="mt-2 text-3xl font-semibold text-white">{loading ? "…" : connected ? money(account?.totalUsd) : "Not connected"}</p>
-                  <p className="mt-2 text-xs text-slate-500">{connected ? `${account?.valuation || "estimated"} portfolio valuation` : "Connect Binance with read-only permissions in Exchange Accounts."}</p>
+                  <p className="mt-2 text-xs text-slate-500">{connected ? `${account?.valuation || "estimated"} portfolio valuation` : "Connect Binance with account-reading and trading permissions in Exchange Accounts."}</p>
                 </div>
                 <div className={`flex h-12 w-12 items-center justify-center rounded-2xl border text-sm font-black ${connected ? "border-amber-300/20 bg-amber-300/10 text-amber-300" : "border-white/10 bg-white/5 text-slate-500"}`}>BN</div>
               </div>
@@ -79,7 +79,7 @@ export default function BinanceCopyTradingPage() {
 
               <div className="mt-6 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-white/7 bg-black/20 p-4"><p className="text-[10px] uppercase tracking-[.12em] text-slate-600">Copy markets</p><p className="mt-2 text-lg font-semibold text-white">Spot + Futures</p></div>
-                <div className="rounded-2xl border border-white/7 bg-black/20 p-4"><p className="text-[10px] uppercase tracking-[.12em] text-slate-600">Connection</p><p className="mt-2 text-lg font-semibold text-emerald-300">Read only</p></div>
+                <div className="rounded-2xl border border-white/7 bg-black/20 p-4"><p className="text-[10px] uppercase tracking-[.12em] text-slate-600">Connection policy</p><p className="mt-2 text-lg font-semibold text-emerald-300">Trade enabled</p><p className="mt-1 text-[10px] text-slate-600">Withdrawals blocked</p></div>
               </div>
 
               {connected && (
@@ -100,7 +100,7 @@ export default function BinanceCopyTradingPage() {
         <section className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
           <div className="grid gap-4 md:grid-cols-3">
             {[
-              ["01", "Connect Binance", "Use Exchange Accounts to add a Binance API key with reading only. Trading, transfers and withdrawals must stay disabled."],
+              ["01", "Connect Binance", "Use Exchange Accounts to add a Binance API key with reading plus Spot/Futures trading permission. Withdrawals and transfer permissions must stay disabled."],
               ["02", "Choose a Lead Trader", "TrustPoint opens Binance's official Copy Trading marketplace, where Binance shows real lead-trader performance and risk data."],
               ["03", "Allocate on Binance", "Choose Spot or Futures, set the copy amount and risk settings, and let Binance perform the actual automatic copying."],
             ].map(([number, title, text]) => (
@@ -119,11 +119,11 @@ export default function BinanceCopyTradingPage() {
               <div>
                 <p className="text-xs uppercase tracking-[.18em] text-amber-300">Important balance note</p>
                 <h2 className="mt-2 text-2xl font-semibold text-white">Binance Copy Trading has its own allocation.</h2>
-                <p className="mt-3 text-sm leading-6 text-slate-400">The connected portfolio value shown by TrustPoint comes from the Binance account data available to the read-only API. Binance can move funds into a separate Copy Trading allocation, so TrustPoint will not label the normal Spot value as “copy-trading balance” unless Binance exposes that exact balance through a supported API.</p>
+                <p className="mt-3 text-sm leading-6 text-slate-400">The connected portfolio value shown by TrustPoint comes from the Binance account data available through the API. Binance can move funds into a separate Copy Trading allocation, so TrustPoint will not label normal Spot value as “copy-trading balance” unless Binance exposes that exact balance through a supported API.</p>
               </div>
               <div className="rounded-2xl border border-white/8 bg-black/20 p-5">
                 <p className="text-sm font-semibold text-white">Security boundary</p>
-                <p className="mt-2 text-sm leading-6 text-slate-500">TrustPoint can view the connected account. It cannot place Binance orders, transfer funds, or withdraw because the key is deliberately restricted to read access.</p>
+                <p className="mt-2 text-sm leading-6 text-slate-500">TrustPoint accepts trading permission for its trading layer, but rejects withdrawal and external-transfer permissions. Binance&apos;s official Copy Trading system still performs the actual lead-trader copying on Binance.</p>
                 <Link href="/exchanges" className="mt-5 inline-flex text-sm font-semibold text-amber-300 hover:text-amber-200">Manage exchange connections →</Link>
               </div>
             </div>
