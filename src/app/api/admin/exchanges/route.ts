@@ -31,6 +31,8 @@ type ParsedConnection = {
   apiKeyHint: string;
   connectedAt?: string;
   lastSyncedAt?: string;
+  tradeEnabled: boolean;
+  withdrawalsEnabled: boolean;
 };
 
 async function parseConnection(row: { key: string; value: string; updatedAt: Date }): Promise<ParsedConnection | null> {
@@ -49,6 +51,8 @@ async function parseConnection(row: { key: string; value: string; updatedAt: Dat
         apiKeyHint: stored.apiKeyHint,
         connectedAt: stored.connectedAt,
         lastSyncedAt: stored.lastSyncedAt || row.updatedAt.toISOString(),
+        tradeEnabled: Boolean(stored.tradeEnabled),
+        withdrawalsEnabled: Boolean(stored.withdrawalsEnabled),
       };
     }
 
@@ -65,6 +69,8 @@ async function parseConnection(row: { key: string; value: string; updatedAt: Dat
         apiKeyHint: stored.apiKeyHint,
         connectedAt: stored.connectedAt,
         lastSyncedAt: stored.lastSyncedAt || row.updatedAt.toISOString(),
+        tradeEnabled: Boolean(stored.tradeEnabled),
+        withdrawalsEnabled: Boolean(stored.withdrawalsEnabled),
       };
     }
   } catch {
@@ -161,8 +167,6 @@ export async function GET(req: NextRequest) {
   });
 
   const parsed = (await Promise.all(rows.map(parseConnection))).filter((item): item is ParsedConnection => Boolean(item));
-
-  // Prefer the new multi-exchange connection when the same user's Bybit account exists in both formats.
   const unique = new Map<string, ParsedConnection>();
   for (const connection of parsed.reverse()) unique.set(`${connection.provider}:${connection.userId}`, connection);
   const connections = Array.from(unique.values()).reverse();
@@ -186,6 +190,8 @@ export async function GET(req: NextRequest) {
           apiKeyHint: connection.apiKeyHint,
           connectedAt: connection.connectedAt,
           lastSyncedAt: connection.lastSyncedAt,
+          tradeEnabled: connection.tradeEnabled,
+          withdrawalsEnabled: connection.withdrawalsEnabled,
           ...synced,
         };
       } catch (error) {
@@ -195,6 +201,8 @@ export async function GET(req: NextRequest) {
           apiKeyHint: connection.apiKeyHint,
           connectedAt: connection.connectedAt,
           lastSyncedAt: connection.lastSyncedAt,
+          tradeEnabled: connection.tradeEnabled,
+          withdrawalsEnabled: connection.withdrawalsEnabled,
           syncError: error instanceof Error ? error.message : "Could not sync account",
           valuation: "unavailable" as const,
         };
