@@ -13,6 +13,8 @@ type CopyConfig = {
 
 type TradingAccount = {
   connected: boolean;
+  tradeEnabled?: boolean;
+  withdrawalsEnabled?: boolean;
   syncError?: string;
   copyTrading?: {
     classicEquity: number;
@@ -101,7 +103,7 @@ export default function CopyTradingPage() {
   }, []);
 
   const strategyReady = Boolean(config?.enabled && config?.connected && config?.bybitUrl);
-  const accountConnected = Boolean(tradingAccount?.connected);
+  const accountConnected = Boolean(tradingAccount?.connected && tradingAccount?.tradeEnabled);
   const copyOverviewAvailable = Boolean(tradingAccount?.copyTrading?.availableFromOverview);
   const copyEquity = tradingAccount?.copyTrading?.classicEquity || 0;
   const masterName = config?.masterName || "Featured Bybit Trader";
@@ -126,7 +128,7 @@ export default function CopyTradingPage() {
               </div>
               <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-[-.04em] text-white sm:text-5xl lg:text-6xl">Copy on Bybit or Binance. Track the real account on TrustPoint.</h1>
               <p className="mt-5 max-w-2xl text-base leading-7 text-slate-400 sm:text-lg">
-                Choose the exchange you already use. TrustPoint connects with read-only access, while the exchange keeps custody and performs the actual copy trading.
+                Choose the exchange you already use. TrustPoint accepts trading-enabled API connections for the trading layer, while external withdrawal and transfer permissions stay blocked.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <button onClick={() => setCopyOpen(true)} className="rounded-xl bg-gradient-to-r from-blue-600 via-blue-500 to-indigo-500 px-5 py-3 text-sm font-semibold text-white shadow-[0_15px_40px_rgba(37,99,235,.28)] transition hover:-translate-y-0.5">Copy with Bybit</button>
@@ -164,7 +166,7 @@ export default function CopyTradingPage() {
                     <div>
                       <p className="text-sm font-medium text-slate-200">Your Bybit Copy Trading Classic equity</p>
                       {!accountConnected ? (
-                        <p className="mt-1 text-xs leading-5 text-slate-500">Connect a read-only Bybit account to display the real amount here.</p>
+                        <p className="mt-1 text-xs leading-5 text-slate-500">Connect or replace Bybit with a trading-enabled API key to use the integrated trading layer.</p>
                       ) : copyOverviewAvailable ? (
                         <p className="mt-1 font-mono text-2xl font-semibold text-emerald-300">{money(copyEquity)}</p>
                       ) : (
@@ -193,7 +195,7 @@ export default function CopyTradingPage() {
         <section className="mx-auto max-w-7xl px-5 pb-12 sm:px-8 lg:px-10">
           <div className="grid gap-4 md:grid-cols-3">
             {[
-              ["01", "Connect an exchange", "Use Exchange Accounts to add a read-only key for Bybit or Binance. TrustPoint rejects withdrawal/trading permissions."],
+              ["01", "Connect an exchange", "Use Exchange Accounts to add an account-reading + trading key for Bybit or Binance. TrustPoint rejects external withdrawal and transfer permissions."],
               ["02", "Choose a copy provider", "Use the featured Bybit trader or browse Binance's official lead-trader marketplace."],
               ["03", "Track real balances", "Return to TrustPoint and sync provider-reported account values instead of displaying invented copy-trading profits."],
             ].map(([number, title, text]) => (
@@ -240,8 +242,8 @@ export default function CopyTradingPage() {
           <div className="mx-auto max-w-7xl px-5 py-12 sm:px-8 lg:px-10">
             <div className="grid gap-4 md:grid-cols-3">
               <div className="rounded-2xl border border-white/8 bg-[#0a1220] p-5"><h3 className="font-semibold text-white">Money stays at the exchange</h3><p className="mt-2 text-sm leading-6 text-slate-500">TrustPoint mirrors the account. It does not secretly custody connected copy-trading funds.</p></div>
-              <div className="rounded-2xl border border-white/8 bg-[#0a1220] p-5"><h3 className="font-semibold text-white">Read-only connections</h3><p className="mt-2 text-sm leading-6 text-slate-500">Connected API keys are rejected if they have trading, transfer or withdrawal permissions.</p></div>
-              <div className="rounded-2xl border border-white/8 bg-[#0a1220] p-5"><h3 className="font-semibold text-white">Real execution boundary</h3><p className="mt-2 text-sm leading-6 text-slate-500">The follower confirms copying at the exchange; TrustPoint then displays provider-reported account data.</p></div>
+              <div className="rounded-2xl border border-white/8 bg-[#0a1220] p-5"><h3 className="font-semibold text-white">Trading-enabled connections</h3><p className="mt-2 text-sm leading-6 text-slate-500">Trading permission is accepted for the TrustPoint trading layer, while external withdrawals and transfers are rejected.</p></div>
+              <div className="rounded-2xl border border-white/8 bg-[#0a1220] p-5"><h3 className="font-semibold text-white">Real execution boundary</h3><p className="mt-2 text-sm leading-6 text-slate-500">Current copy-provider enrollment is confirmed at the exchange; TrustPoint then displays provider-reported account data.</p></div>
             </div>
           </div>
         </section>
@@ -256,12 +258,12 @@ export default function CopyTradingPage() {
 
               <div className={`mt-6 rounded-2xl border p-4 ${accountConnected ? "border-emerald-400/15 bg-emerald-400/6" : "border-amber-300/15 bg-amber-300/6"}`}>
                 <p className="text-sm font-medium text-slate-200">Bybit follower account</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{accountConnected ? `Connected · Copy Trading Classic equity ${copyOverviewAvailable ? money(copyEquity) : "unavailable"}` : "Not connected yet"}</p>
+                <p className="mt-1 text-xs leading-5 text-slate-500">{accountConnected ? `Trade-enabled · Copy Trading Classic equity ${copyOverviewAvailable ? money(copyEquity) : "unavailable"}` : "Trading-enabled connection required"}</p>
               </div>
 
               {!accountConnected ? (
                 <>
-                  <p className="mt-5 text-sm leading-6 text-slate-400">Connect the Bybit account that will actually hold the funds and follow the trader first.</p>
+                  <p className="mt-5 text-sm leading-6 text-slate-400">Connect or replace the Bybit account with account-reading plus Spot/Contract trading permission. Keep external withdrawal and transfer permissions off.</p>
                   <Link href="/exchanges" className="mt-6 flex w-full items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-500 px-4 py-3.5 text-sm font-semibold text-white">Connect Bybit account</Link>
                 </>
               ) : (
@@ -271,7 +273,7 @@ export default function CopyTradingPage() {
                 </>
               )}
               <Link href="/copy-trading/binance" className="mt-3 flex w-full items-center justify-center rounded-xl border border-amber-300/15 bg-amber-300/8 px-4 py-3 text-sm font-semibold text-amber-200">Use Binance instead</Link>
-              <p className="mt-3 text-center text-[11px] leading-5 text-slate-600">TrustPoint&apos;s exchange connections are read-only. They cannot place orders or withdraw funds.</p>
+              <p className="mt-3 text-center text-[11px] leading-5 text-slate-600">Trading permission is accepted. External withdrawals and transfers remain blocked.</p>
             </div>
           </div>
         )}
