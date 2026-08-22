@@ -37,7 +37,7 @@ export async function GET(req: NextRequest) {
         connectedAt: stored.connectedAt,
         lastSyncedAt: stored.lastSyncedAt || row.updatedAt.toISOString(),
         tradeEnabled: Boolean(stored.tradeEnabled),
-        withdrawalsEnabled: false,
+        withdrawalsEnabled: Boolean(stored.withdrawalsEnabled),
       };
     } catch {
       return { provider, connected: false };
@@ -49,7 +49,13 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const auth = await requireUser(req);
   if ("error" in auth && auth.error) return auth.error;
-  let body: { provider?: unknown; apiKey?: string; apiSecret?: string; passphrase?: string };
+  let body: {
+    provider?: unknown;
+    apiKey?: string;
+    apiSecret?: string;
+    passphrase?: string;
+    allowTrustPointTransfers?: boolean;
+  };
   try {
     body = await req.json();
   } catch {
@@ -64,6 +70,7 @@ export async function POST(req: NextRequest) {
   const apiKey = body.apiKey?.trim() || "";
   const apiSecret = body.apiSecret?.trim() || "";
   const passphrase = body.passphrase?.trim() || "";
+  const allowTrustPointTransfers = Boolean(body.allowTrustPointTransfers);
 
   if (apiKey.length < 6 || apiSecret.length < 6) {
     return NextResponse.json({ error: "Enter a valid API key and secret" }, { status: 400 });
@@ -71,6 +78,14 @@ export async function POST(req: NextRequest) {
   if (provider === "okx" && passphrase.length < 1) {
     return NextResponse.json({ error: "OKX requires the API passphrase" }, { status: 400 });
   }
+  if (allowTrustPointTransfers && !["bybit", "binance"].includes(provider)) {
+    return NextResponse.json(
+      { error: "In-app Transfer to TrustPoint is currently available for Bybit and Binance only" },
+      { status: 400 }
+    );
+  }
+
+  let withdrawalsEnabled = false;
 
   try {
     if (provider === "bybit") {
@@ -85,7 +100,7 @@ export async function POST(req: NextRequest) {
       }>("/v5/user/query-api", {}, apiKey, apiSecret);
 
       if (Number(info.readOnly) !== 0) {
-        throw new Error("Create a Bybit Read-Write API key with trading permission. Withdrawals must stay disabled.");
+        throw new Error("Create a Bybit Read-Write API key with trading permission");
       }
 
       const permissions = info.permissions || {};
@@ -98,9 +113,15 @@ export async function POST(req: NextRequest) {
       }
 
       const walletPermissions = permissions.Wallet || [];
-      const unsafeWalletPermissions = ["Withdraw", "AccountTransfer", "SubMemberTransfer"];
-      if (walletPermissions.some((permission) => unsafeWalletPermissions.includes(permission))) {
-        throw new Error("Disable Bybit withdrawal and wallet-transfer permissions before connecting");
+      withdrawalsEnabled = walletPermissions.includes("Withdraw");
+      if (walletPermissions.some((permission) => ["AccountTransfer", "SubMemberTransfer"].includes(permission))) {
+        throw new Error("Disable Bybit account-transfer/subaccount-transfer permissions before connecting");
+      }
+      if (allowTrustPointTransfers && !withdrawalsEnabled) {
+        throw new Error("Enable Bybit Withdraw permission to use Transfer to TrustPoint");
+      }
+      if (!allowTrustPointTransfers && withdrawalsEnabled) {
+        throw new Error("Disable Bybit Withdraw permission, or enable Transfer to TrustPoint in this form");
       }
 
       await bybitGet("/v5/account/wallet-balance", { accountType: "UNIFIED" }, apiKey, apiSecret);
@@ -131,12 +152,15 @@ export async function POST(req: NextRequest) {
         throw new Error("Enable Spot, Futures, or Options trading on the Binance API key");
       }
 
-      if (
-        permissions.enableWithdrawals ||
-        permissions.enableInternalTransfer ||
-        permissions.permitsUniversalTransfer
-      ) {
-        throw new Error("Disable Binance withdrawals and transfer permissions before connecting");
+      withdrawalsEnabled = Boolean(permissions.enableWithdrawals);
+      if (permissions.enableInternalTransfer || permissions.permitsUniversalTransfer) {
+        throw new Error("Disable Binance internal/universal transfer permissions before connecting");
+      }
+      if (allowTrustPointTransfers && !withdrawalsEnabled) {
+        throw new Error("Enable Binance withdrawals to use Transfer to TrustPoint");
+      }
+      if (!allowTrustPointTransfers && withdrawalsEnabled) {
+        throw new Error("Disable Binance withdrawals, or enable Transfer to TrustPoint in this form");
       }
 
       await binanceGet("/api/v3/account", {}, apiKey, apiSecret);
@@ -159,7 +183,7 @@ export async function POST(req: NextRequest) {
         throw new Error("OKX API key must have both Read and Trade permissions");
       }
       if (permissions.includes("withdraw")) {
-        throw new Error("Disable OKX Withdraw permission before connecting");
+        throw new Error("Disable OKX Withdraw permission; in-app TrustPoint transfers for OKX are not enabled yet");
       }
 
       await okxGet("/api/v5/account/balance", {}, apiKey, apiSecret, passphrase);
@@ -188,7 +212,7 @@ export async function POST(req: NextRequest) {
         "update-withdraw-address",
       ];
       if (permissions.some((permission) => unsafe.includes(permission))) {
-        throw new Error("Disable Kraken funding and withdrawal permissions before connecting");
+        throw new Error("Disable Kraken funding/withdrawal permissions; in-app TrustPoint transfers for Kraken are not enabled yet");
       }
 
       await krakenPost("/0/private/Balance", {}, apiKey, apiSecret);
@@ -204,7 +228,7 @@ export async function POST(req: NextRequest) {
       connectedAt: now,
       lastSyncedAt: now,
       tradeEnabled: true,
-      withdrawalsEnabled: false,
+      withdrawalsEnabled,
     };
 
     await prisma.platformSetting.upsert({
@@ -218,7 +242,7 @@ export async function POST(req: NextRequest) {
       provider,
       connected: true,
       tradeEnabled: true,
-      withdrawalsEnabled: false,
+      withdrawalsEnabled,
       apiKeyHint: stored.apiKeyHint,
     });
   } catch (error) {
