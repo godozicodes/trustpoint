@@ -4,12 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Navbar } from "./Navbar";
 
-type IconName = "dashboard" | "markets" | "copy" | "accounts" | "deposit" | "withdraw";
+type IconName = "dashboard" | "markets" | "accounts" | "deposit" | "withdraw";
 
 const navigation: Array<{ href: string; label: string; icon: IconName }> = [
   { href: "/dashboard", label: "Overview", icon: "dashboard" },
   { href: "/trade", label: "Markets", icon: "markets" },
-  { href: "/copy-trading", label: "Copy", icon: "copy" },
   { href: "/wallet", label: "Wallet", icon: "accounts" },
   { href: "/deposit", label: "Deposit", icon: "deposit" },
   { href: "/withdraw", label: "Withdraw", icon: "withdraw" },
@@ -19,7 +18,6 @@ function NavIcon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
     dashboard: <><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></>,
     markets: <><path d="M3 3v18h18" /><path d="m7 15 4-4 3 3 6-7" /></>,
-    copy: <><path d="M8 7h9a4 4 0 0 1 4 4v6" /><path d="m18 14 3 3 3-3" /><path d="M16 17H7a4 4 0 0 1-4-4V7" /><path d="M6 10 3 7 0 10" /></>,
     accounts: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9h10M7 13h4M15 13h2" /></>,
     deposit: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 16V8m-3 3 3-3 3 3" /></>,
     withdraw: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M12 8v8m-3-3 3 3 3-3" /></>,
@@ -77,7 +75,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
       </div>
 
-      <nav className="fixed inset-x-2 bottom-2 z-50 grid grid-cols-6 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-2 bottom-2 z-50 grid grid-cols-5 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
         {navigation.map((item) => {
           const active = pathname === item.href;
           return (
