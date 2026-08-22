@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type SupportConfig = {
   enabled: boolean;
@@ -9,34 +9,29 @@ type SupportConfig = {
   supportTelegram: string;
 };
 
-type Message = { id: number; sender: "assistant" | "user"; text: string };
+type ChatMessage = {
+  id: string;
+  sender: string;
+  content: string;
+  createdAt: string;
+};
 
 const quickHelp = ["Deposit help", "Withdrawal help", "Account help", "Talk to customer care"];
-
-function getAutomatedReply(message: string) {
-  const value = message.toLowerCase();
-  if (value.includes("paypal")) return "For a PayPal deposit, customer care must provide the current payment instructions. Use the Telegram or email option below.";
-  if (value.includes("deposit")) return "Open Deposit, choose an enabled method, copy the displayed address, and submit your amount plus transaction reference. Never send funds when an address is not configured.";
-  if (value.includes("withdraw")) return "Open Withdraw, choose a method, enter the amount and destination, then submit the request. You can follow its review status in your withdrawal history.";
-  if (value.includes("login") || value.includes("account") || value.includes("password")) return "For account access, confirm you are using the email entered during signup. If you still cannot sign in, contact customer care below.";
-  if (value.includes("human") || value.includes("agent") || value.includes("customer care") || value.includes("support")) return "Choose Telegram or email below to continue with a customer-care worker.";
-  return "I can help with deposits, withdrawals and account access. For anything else, choose a customer-care contact below.";
-}
 
 export function SupportWidget() {
   const [open, setOpen] = useState(false);
   const [config, setConfig] = useState<SupportConfig | null>(null);
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<Message[]>([]);
-  const messageIdRef = useRef(2);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [authenticated, setAuthenticated] = useState<boolean | null>(null);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("/api/support/config", { cache: "no-store" })
-      .then((response) => response.ok ? response.json() : null)
+      .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
-        if (!data) return;
-        setConfig(data);
-        setMessages([{ id: 1, sender: "assistant", text: data.welcomeMessage }]);
+        if (data) setConfig(data);
       })
       .catch(() => null);
 
@@ -44,6 +39,30 @@ export function SupportWidget() {
     window.addEventListener("trustpoint:open-support", openSupport);
     return () => window.removeEventListener("trustpoint:open-support", openSupport);
   }, []);
+
+  const loadThread = async () => {
+    try {
+      const response = await fetch("/api/support/tickets", { cache: "no-store" });
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setMessages([]);
+        return;
+      }
+      if (!response.ok) return;
+      const data = await response.json();
+      setAuthenticated(true);
+      setMessages(data.ticket?.messages || []);
+    } catch {
+      // Keep the widget usable even if polling briefly fails.
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    void loadThread();
+    const timer = window.setInterval(() => void loadThread(), 4000);
+    return () => window.clearInterval(timer);
+  }, [open]);
 
   const telegramUrl = useMemo(() => {
     const value = config?.supportTelegram.trim() || "";
@@ -53,14 +72,40 @@ export function SupportWidget() {
     return /^[A-Za-z0-9_]{5,32}$/.test(username) ? `https://t.me/${username}` : "";
   }, [config?.supportTelegram]);
 
-  const send = (event: FormEvent, preset?: string) => {
+  const sendMessage = async (textOverride?: string) => {
+    const text = (textOverride ?? input).trim();
+    if (!text || sending) return;
+
+    setSending(true);
+    setError("");
+    try {
+      const response = await fetch("/api/support/tickets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: text }),
+      });
+      const data = await response.json().catch(() => ({}));
+
+      if (response.status === 401) {
+        setAuthenticated(false);
+        setError("Sign in to message customer care directly.");
+        return;
+      }
+      if (!response.ok) throw new Error(data.error || "Could not send your message.");
+
+      setAuthenticated(true);
+      setMessages(data.ticket?.messages || []);
+      setInput("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not send your message.");
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
     event.preventDefault();
-    const text = (preset || input).trim();
-    if (!text) return;
-    const stamp = messageIdRef.current;
-    messageIdRef.current += 2;
-    setMessages((current) => [...current, { id: stamp, sender: "user", text }, { id: stamp + 1, sender: "assistant", text: getAutomatedReply(text) }]);
-    setInput("");
+    void sendMessage();
   };
 
   if (config && !config.enabled) return null;
@@ -68,26 +113,43 @@ export function SupportWidget() {
   return (
     <div className="fixed bottom-24 right-4 z-[80] lg:bottom-6">
       {open && (
-        <section className="mb-3 flex h-[520px] max-h-[70vh] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-card-border bg-card shadow-2xl">
+        <section className="mb-3 flex h-[540px] max-h-[72vh] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-card-border bg-card shadow-2xl">
           <header className="flex items-center justify-between bg-gradient-to-r from-accent to-blue-700 px-4 py-3.5 text-white">
             <div>
               <p className="text-sm font-semibold">Trustpoint Customer Care</p>
-              <p className="mt-0.5 text-[11px] text-blue-100">Automated help · Human handoff available</p>
+              <p className="mt-0.5 text-[11px] text-blue-100">Messages go directly to the support desk</p>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close customer care" className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-xl hover:bg-white/20">×</button>
           </header>
 
           <div className="flex-1 space-y-3 overflow-y-auto bg-background/50 p-4">
-            {messages.map((message) => (
-              <div key={message.id} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${message.sender === "user" ? "ml-auto rounded-br-md bg-accent text-white" : "rounded-bl-md border border-card-border bg-card"}`}>
-                {message.text}
-              </div>
-            ))}
-            <div className="flex flex-wrap gap-2 pt-1">
-              {quickHelp.map((label) => (
-                <button key={label} onClick={(event) => send(event, label)} className="rounded-full border border-card-border bg-card px-3 py-1.5 text-[11px] text-muted hover:border-accent/40 hover:text-accent">{label}</button>
-              ))}
+            <div className="max-w-[88%] rounded-2xl rounded-bl-md border border-card-border bg-card px-3.5 py-2.5 text-sm leading-relaxed">
+              {config?.welcomeMessage || "Hi! How can Trustpoint customer care help?"}
             </div>
+
+            {authenticated === false && (
+              <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2.5 text-xs leading-relaxed text-amber-700 dark:text-amber-300">
+                Sign in to your Trustpoint account to chat with customer care here. You can also use Telegram or email below.
+              </div>
+            )}
+
+            {messages.map((message) => {
+              const mine = message.sender === "user";
+              return (
+                <div key={message.id} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${mine ? "ml-auto rounded-br-md bg-accent text-white" : "rounded-bl-md border border-card-border bg-card"}`}>
+                  {!mine && message.sender === "agent" && <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-accent">Customer care</p>}
+                  {message.content}
+                </div>
+              );
+            })}
+
+            {authenticated !== false && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {quickHelp.map((label) => (
+                  <button key={label} disabled={sending} onClick={() => void sendMessage(label)} className="rounded-full border border-card-border bg-card px-3 py-1.5 text-[11px] text-muted hover:border-accent/40 hover:text-accent disabled:opacity-50">{label}</button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="border-t border-card-border bg-card p-3">
@@ -95,11 +157,13 @@ export function SupportWidget() {
               {telegramUrl && <a href={telegramUrl} target="_blank" rel="noreferrer" className="flex-1 rounded-lg bg-[#229ED9] px-3 py-2 text-center text-xs font-semibold text-white">Telegram</a>}
               {config?.supportEmail && <a href={`mailto:${config.supportEmail}`} className="flex-1 rounded-lg border border-card-border px-3 py-2 text-center text-xs font-semibold hover:border-accent/40">Email</a>}
             </div>
-            {!telegramUrl && !config?.supportEmail && <p className="mb-2 rounded-lg bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">Customer-care contacts have not been configured by the administrator yet.</p>}
-            <form onSubmit={send} className="flex gap-2">
-              <input value={input} onChange={(event) => setInput(event.target.value)} placeholder="Type your question…" className="min-w-0 flex-1 rounded-xl border border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent" />
-              <button className="rounded-xl bg-accent px-3.5 text-sm font-semibold text-white hover:bg-accent-hover" aria-label="Send message">Send</button>
-            </form>
+            {error && <p className="mb-2 text-xs text-red-500">{error}</p>}
+            {authenticated !== false && (
+              <form onSubmit={submit} className="flex gap-2">
+                <input value={input} onChange={(event) => setInput(event.target.value)} maxLength={2000} placeholder="Message customer care…" className="min-w-0 flex-1 rounded-xl border border-card-border bg-background px-3 py-2.5 text-sm outline-none focus:border-accent" />
+                <button disabled={sending || !input.trim()} className="rounded-xl bg-accent px-3.5 text-sm font-semibold text-white hover:bg-accent-hover disabled:opacity-50" aria-label="Send message">{sending ? "…" : "Send"}</button>
+              </form>
+            )}
           </div>
         </section>
       )}
