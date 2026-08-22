@@ -13,7 +13,6 @@ type Account = {
   totalUsd?: number;
   availableUsd?: number;
   unrealizedPnl?: number;
-  copyTradingUsd?: number;
   assets?: Asset[];
   valuation?: "full" | "estimated" | "partial";
   syncError?: string;
@@ -30,7 +29,7 @@ type Connection = {
 };
 
 const providers: Array<{ id: Provider; name: string; short: string; note: string; apiUrl: string; passphrase?: boolean }> = [
-  { id: "bybit", name: "Bybit", short: "BY", note: "Unified + Copy Trading Classic equity", apiUrl: "https://www.bybit.com/app/user/api-management" },
+  { id: "bybit", name: "Bybit", short: "BY", note: "Unified trading account equity and assets", apiUrl: "https://www.bybit.com/app/user/api-management" },
   { id: "binance", name: "Binance", short: "BN", note: "Spot account balances with USD estimate", apiUrl: "https://www.binance.com/en/my/settings/api-management" },
   { id: "okx", name: "OKX", short: "OK", note: "Trading account equity and assets", apiUrl: "https://www.okx.com/account/my-api", passphrase: true },
   { id: "kraken", name: "Kraken", short: "KR", note: "Real asset balances; USD valuation may be partial", apiUrl: "https://www.kraken.com/u/security/api" },
@@ -178,7 +177,6 @@ export default function ExchangesPage() {
                     <div className="mt-5 rounded-xl border border-white/7 bg-black/20 p-3">
                       <p className="text-[10px] uppercase tracking-[.12em] text-slate-600">Account value</p>
                       <p className="mt-1 font-mono text-lg font-semibold text-white">{account?.syncError ? "Sync error" : money(account?.totalUsd || 0)}</p>
-                      {provider.id === "bybit" && <p className="mt-1 text-[11px] text-blue-300">Copy Trading: {money(account?.copyTradingUsd || 0)}</p>}
                       {["bybit", "binance"].includes(provider.id) && <p className={`mt-2 text-[10px] font-semibold uppercase tracking-[.1em] ${connection?.withdrawalsEnabled ? "text-emerald-300" : "text-slate-600"}`}>{connection?.withdrawalsEnabled ? "TrustPoint transfers enabled" : "TrustPoint transfers off"}</p>}
                       {account?.valuation === "partial" && <p className="mt-1 text-[10px] text-amber-300">USD value is partial; raw assets below are exact.</p>}
                       {account?.syncError && <p className="mt-1 text-[10px] text-red-300">{account.syncError}</p>}
@@ -200,7 +198,7 @@ export default function ExchangesPage() {
 
           <div className="mt-7 rounded-2xl border border-amber-300/12 bg-amber-300/[.045] p-5 text-sm leading-6 text-slate-400"><strong className="text-amber-200">Transfer permission is separate from admin access.</strong> Even when enabled, the transfer endpoint only accepts the logged-in user and a destination wallet already configured as an enabled TrustPoint deposit method.</div>
 
-          <div className="mt-5 flex flex-wrap gap-3"><Link href="/exchanges/transfer" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950">Transfer to TrustPoint</Link><Link href="/copy-trading" className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950">Open Copy Trading</Link><Link href="/dashboard" className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200">Back to dashboard</Link></div>
+          <div className="mt-5 flex flex-wrap gap-3"><Link href="/exchanges/transfer" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950">Transfer to TrustPoint</Link><Link href="/dashboard" className="rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200">Back to dashboard</Link></div>
         </div>
 
         {selected && selectedProvider && (
