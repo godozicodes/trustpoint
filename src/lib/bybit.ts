@@ -99,6 +99,8 @@ export type StoredBybitConnection = {
   apiKeyHint: string;
   connectedAt: string;
   lastSyncedAt?: string;
+  tradeEnabled?: boolean;
+  withdrawalsEnabled?: boolean;
 };
 
 export function maskApiKey(apiKey: string) {
