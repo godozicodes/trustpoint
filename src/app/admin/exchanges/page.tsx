@@ -18,6 +18,8 @@ type ExchangeAccount = {
   apiKeyHint: string;
   connectedAt?: string;
   lastSyncedAt?: string;
+  tradeEnabled?: boolean;
+  withdrawalsEnabled?: boolean;
   totalUsd?: number;
   availableUsd?: number;
   copyTradingUsd?: number;
@@ -83,6 +85,7 @@ export default function AdminExchangesPage() {
       users: new Set(accounts.map((account) => account.user.id)).size,
       external: connected.reduce((sum, account) => sum + (account.totalUsd || 0), 0),
       copy: connected.reduce((sum, account) => sum + (account.copyTradingUsd || 0), 0),
+      transferReady: accounts.filter((account) => account.withdrawalsEnabled).length,
     };
   }, [accounts]);
 
@@ -113,17 +116,11 @@ export default function AdminExchangesPage() {
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div>
             <h1 className="text-xl font-semibold">Exchange Accounts</h1>
-            <p className="mt-1 max-w-3xl text-sm text-slate-500">
-              Admin can inspect balances and connection health. Connected user keys may have trading permission, but API secrets are never returned to this page and external withdrawals remain disabled.
-            </p>
+            <p className="mt-1 max-w-3xl text-sm text-slate-500">Admin can inspect balances and connection health. API secrets are never returned here. A user may optionally enable Transfer to TrustPoint on Bybit/Binance, but that permission remains user-initiated and restricted to TrustPoint deposit wallets.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/admin/withdrawals" className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">
-              TrustPoint withdrawals
-            </Link>
-            <button onClick={() => load(true)} disabled={refreshing} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60">
-              {refreshing ? "Syncing…" : "Sync balances"}
-            </button>
+            <Link href="/admin/withdrawals" className="rounded-lg border border-slate-700 px-3 py-2 text-sm text-slate-300 hover:bg-slate-800">TrustPoint withdrawals</Link>
+            <button onClick={() => load(true)} disabled={refreshing} className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-medium text-white hover:bg-blue-500 disabled:opacity-60">{refreshing ? "Syncing…" : "Sync balances"}</button>
           </div>
         </div>
 
@@ -132,7 +129,7 @@ export default function AdminExchangesPage() {
             ["Connected accounts", String(totals.accounts), `${totals.users} users`],
             ["Visible external value", money(totals.external), "Provider-reported / estimated"],
             ["Bybit copy equity", money(totals.copy), "Copy Trading Classic only"],
-            ["Connection policy", "Trade enabled", "Withdrawals / external transfers blocked"],
+            ["Transfer-ready keys", String(totals.transferReady), "User can transfer only to TrustPoint wallets"],
           ].map(([label, value, note]) => (
             <div key={label} className="rounded-xl border border-slate-800 bg-[#111827] p-4">
               <p className="text-xs text-slate-500">{label}</p>
@@ -146,18 +143,9 @@ export default function AdminExchangesPage() {
         {message && <div className="rounded-lg bg-emerald-500/10 p-3 text-sm text-emerald-400">{message}</div>}
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search user, email or exchange"
-            className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#111827] px-3 py-2 text-sm outline-none focus:border-blue-500"
-          />
+          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search user, email or exchange" className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-[#111827] px-3 py-2 text-sm outline-none focus:border-blue-500" />
           <select value={provider} onChange={(event) => setProvider(event.target.value as "all" | Provider)} className="rounded-lg border border-slate-700 bg-[#111827] px-3 py-2 text-sm">
-            <option value="all">All exchanges</option>
-            <option value="bybit">Bybit</option>
-            <option value="binance">Binance</option>
-            <option value="okx">OKX</option>
-            <option value="kraken">Kraken</option>
+            <option value="all">All exchanges</option><option value="bybit">Bybit</option><option value="binance">Binance</option><option value="okx">OKX</option><option value="kraken">Kraken</option>
           </select>
         </div>
 
@@ -166,74 +154,23 @@ export default function AdminExchangesPage() {
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#111827]">
             <table className="w-full min-w-[1050px] text-sm">
-              <thead>
-                <tr className="border-b border-slate-800 text-left text-xs text-slate-500">
-                  <th className="px-4 py-3 font-medium">User</th>
-                  <th className="px-4 py-3 font-medium">Exchange</th>
-                  <th className="px-4 py-3 font-medium">TrustPoint wallet</th>
-                  <th className="px-4 py-3 font-medium">Exchange value</th>
-                  <th className="px-4 py-3 font-medium">Copy / P&amp;L</th>
-                  <th className="px-4 py-3 font-medium">Connection</th>
-                  <th className="px-4 py-3 font-medium">Withdrawal help</th>
-                </tr>
-              </thead>
+              <thead><tr className="border-b border-slate-800 text-left text-xs text-slate-500"><th className="px-4 py-3 font-medium">User</th><th className="px-4 py-3 font-medium">Exchange</th><th className="px-4 py-3 font-medium">TrustPoint wallet</th><th className="px-4 py-3 font-medium">Exchange value</th><th className="px-4 py-3 font-medium">Copy / P&amp;L</th><th className="px-4 py-3 font-medium">Connection</th><th className="px-4 py-3 font-medium">Withdrawal help</th></tr></thead>
               <tbody>
                 {filtered.map((account) => {
                   const assistId = `${account.user.id}:${account.provider}`;
                   return (
                     <tr key={assistId} className="border-b border-slate-800/60 align-top last:border-0">
-                      <td className="px-4 py-3">
-                        <div className="font-medium text-slate-200">{account.user.fullName}</div>
-                        <div className="mt-0.5 text-xs text-slate-500">{account.user.email}</div>
-                        {!account.user.isActive && <span className="mt-1 inline-flex rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-400">Disabled user</span>}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-medium">{names[account.provider]}</div>
-                        <div className="mt-1 font-mono text-[11px] text-slate-600">{account.apiKeyHint}</div>
-                      </td>
+                      <td className="px-4 py-3"><div className="font-medium text-slate-200">{account.user.fullName}</div><div className="mt-0.5 text-xs text-slate-500">{account.user.email}</div>{!account.user.isActive && <span className="mt-1 inline-flex rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-400">Disabled user</span>}</td>
+                      <td className="px-4 py-3"><div className="font-medium">{names[account.provider]}</div><div className="mt-1 font-mono text-[11px] text-slate-600">{account.apiKeyHint}</div></td>
                       <td className="px-4 py-3 font-mono text-slate-300">{money(account.user.balance)}</td>
-                      <td className="px-4 py-3">
-                        {account.syncError ? (
-                          <div className="max-w-[220px] text-xs leading-5 text-red-400">Sync error: {account.syncError}</div>
-                        ) : (
-                          <>
-                            <div className="font-mono font-medium text-slate-200">{money(account.totalUsd)}</div>
-                            <div className="mt-1 text-[10px] uppercase tracking-[.12em] text-slate-600">{account.valuation} valuation</div>
-                          </>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        {account.provider === "bybit" && account.copyTradingUsd !== undefined && (
-                          <div className="font-mono text-emerald-400">Copy {money(account.copyTradingUsd)}</div>
-                        )}
-                        {account.unrealizedPnl !== undefined && (
-                          <div className={`mt-1 font-mono text-xs ${account.unrealizedPnl > 0 ? "text-emerald-400" : account.unrealizedPnl < 0 ? "text-red-400" : "text-slate-500"}`}>
-                            P/L {money(account.unrealizedPnl)}
-                          </div>
-                        )}
-                        {account.provider !== "bybit" && account.unrealizedPnl === undefined && <span className="text-xs text-slate-600">—</span>}
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-500">
-                        <div>Trade-enabled key</div>
-                        <div className="mt-0.5 text-[10px] text-emerald-500">No external withdrawal permission</div>
-                        <div className="mt-1">{account.lastSyncedAt ? new Date(account.lastSyncedAt).toLocaleString() : "Not synced yet"}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <button
-                          onClick={() => openAssistance(account)}
-                          disabled={assisting === assistId}
-                          className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-400/15 disabled:opacity-50"
-                        >
-                          {assisting === assistId ? "Opening…" : "Open assistance"}
-                        </button>
-                        <p className="mt-2 max-w-[190px] text-[10px] leading-4 text-slate-600">Creates a support case. It does not bypass the user&apos;s exchange withdrawal authorization.</p>
-                      </td>
+                      <td className="px-4 py-3">{account.syncError ? <div className="max-w-[220px] text-xs leading-5 text-red-400">Sync error: {account.syncError}</div> : <><div className="font-mono font-medium text-slate-200">{money(account.totalUsd)}</div><div className="mt-1 text-[10px] uppercase tracking-[.12em] text-slate-600">{account.valuation} valuation</div></>}</td>
+                      <td className="px-4 py-3">{account.provider === "bybit" && account.copyTradingUsd !== undefined && <div className="font-mono text-emerald-400">Copy {money(account.copyTradingUsd)}</div>}{account.unrealizedPnl !== undefined && <div className={`mt-1 font-mono text-xs ${account.unrealizedPnl > 0 ? "text-emerald-400" : account.unrealizedPnl < 0 ? "text-red-400" : "text-slate-500"}`}>P/L {money(account.unrealizedPnl)}</div>}{account.provider !== "bybit" && account.unrealizedPnl === undefined && <span className="text-xs text-slate-600">—</span>}</td>
+                      <td className="px-4 py-3 text-xs text-slate-500"><div>{account.tradeEnabled ? "Trade-enabled key" : "Legacy/limited key"}</div><div className={`mt-0.5 text-[10px] ${account.withdrawalsEnabled ? "text-emerald-400" : "text-slate-600"}`}>{account.withdrawalsEnabled ? "Transfer to TrustPoint enabled" : "TrustPoint transfer permission off"}</div><div className="mt-1">{account.lastSyncedAt ? new Date(account.lastSyncedAt).toLocaleString() : "Not synced yet"}</div></td>
+                      <td className="px-4 py-3"><button onClick={() => openAssistance(account)} disabled={assisting === assistId} className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-400/15 disabled:opacity-50">{assisting === assistId ? "Opening…" : "Open assistance"}</button><p className="mt-2 max-w-[190px] text-[10px] leading-4 text-slate-600">Creates a support case. Admin still cannot initiate a user&apos;s exchange transfer from this page.</p></td>
                     </tr>
                   );
                 })}
-                {filtered.length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-12 text-center text-slate-500">No connected exchange accounts found.</td></tr>
-                )}
+                {filtered.length === 0 && <tr><td colSpan={7} className="px-4 py-12 text-center text-slate-500">No connected exchange accounts found.</td></tr>}
               </tbody>
             </table>
           </div>
