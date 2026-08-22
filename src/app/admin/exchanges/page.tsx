@@ -22,7 +22,6 @@ type ExchangeAccount = {
   withdrawalsEnabled?: boolean;
   totalUsd?: number;
   availableUsd?: number;
-  copyTradingUsd?: number;
   unrealizedPnl?: number;
   valuation: "full" | "estimated" | "partial" | "unavailable";
   syncError?: string;
@@ -84,7 +83,7 @@ export default function AdminExchangesPage() {
       accounts: accounts.length,
       users: new Set(accounts.map((account) => account.user.id)).size,
       external: connected.reduce((sum, account) => sum + (account.totalUsd || 0), 0),
-      copy: connected.reduce((sum, account) => sum + (account.copyTradingUsd || 0), 0),
+      synced: connected.length,
       transferReady: accounts.filter((account) => account.withdrawalsEnabled).length,
     };
   }, [accounts]);
@@ -128,7 +127,7 @@ export default function AdminExchangesPage() {
           {[
             ["Connected accounts", String(totals.accounts), `${totals.users} users`],
             ["Visible external value", money(totals.external), "Provider-reported / estimated"],
-            ["Bybit copy equity", money(totals.copy), "Copy Trading Classic only"],
+            ["Synced accounts", String(totals.synced), "Accounts reporting balances"],
             ["Transfer-ready keys", String(totals.transferReady), "User can transfer only to TrustPoint wallets"],
           ].map(([label, value, note]) => (
             <div key={label} className="rounded-xl border border-slate-800 bg-[#111827] p-4">
@@ -154,7 +153,7 @@ export default function AdminExchangesPage() {
         ) : (
           <div className="overflow-x-auto rounded-xl border border-slate-800 bg-[#111827]">
             <table className="w-full min-w-[1050px] text-sm">
-              <thead><tr className="border-b border-slate-800 text-left text-xs text-slate-500"><th className="px-4 py-3 font-medium">User</th><th className="px-4 py-3 font-medium">Exchange</th><th className="px-4 py-3 font-medium">TrustPoint wallet</th><th className="px-4 py-3 font-medium">Exchange value</th><th className="px-4 py-3 font-medium">Copy / P&amp;L</th><th className="px-4 py-3 font-medium">Connection</th><th className="px-4 py-3 font-medium">Withdrawal help</th></tr></thead>
+              <thead><tr className="border-b border-slate-800 text-left text-xs text-slate-500"><th className="px-4 py-3 font-medium">User</th><th className="px-4 py-3 font-medium">Exchange</th><th className="px-4 py-3 font-medium">TrustPoint wallet</th><th className="px-4 py-3 font-medium">Exchange value</th><th className="px-4 py-3 font-medium">P&amp;L</th><th className="px-4 py-3 font-medium">Connection</th><th className="px-4 py-3 font-medium">Withdrawal help</th></tr></thead>
               <tbody>
                 {filtered.map((account) => {
                   const assistId = `${account.user.id}:${account.provider}`;
@@ -164,7 +163,7 @@ export default function AdminExchangesPage() {
                       <td className="px-4 py-3"><div className="font-medium">{names[account.provider]}</div><div className="mt-1 font-mono text-[11px] text-slate-600">{account.apiKeyHint}</div></td>
                       <td className="px-4 py-3 font-mono text-slate-300">{money(account.user.balance)}</td>
                       <td className="px-4 py-3">{account.syncError ? <div className="max-w-[220px] text-xs leading-5 text-red-400">Sync error: {account.syncError}</div> : <><div className="font-mono font-medium text-slate-200">{money(account.totalUsd)}</div><div className="mt-1 text-[10px] uppercase tracking-[.12em] text-slate-600">{account.valuation} valuation</div></>}</td>
-                      <td className="px-4 py-3">{account.provider === "bybit" && account.copyTradingUsd !== undefined && <div className="font-mono text-emerald-400">Copy {money(account.copyTradingUsd)}</div>}{account.unrealizedPnl !== undefined && <div className={`mt-1 font-mono text-xs ${account.unrealizedPnl > 0 ? "text-emerald-400" : account.unrealizedPnl < 0 ? "text-red-400" : "text-slate-500"}`}>P/L {money(account.unrealizedPnl)}</div>}{account.provider !== "bybit" && account.unrealizedPnl === undefined && <span className="text-xs text-slate-600">—</span>}</td>
+                      <td className="px-4 py-3">{account.unrealizedPnl !== undefined ? <div className={`font-mono text-xs ${account.unrealizedPnl > 0 ? "text-emerald-400" : account.unrealizedPnl < 0 ? "text-red-400" : "text-slate-500"}`}>P/L {money(account.unrealizedPnl)}</div> : <span className="text-xs text-slate-600">—</span>}</td>
                       <td className="px-4 py-3 text-xs text-slate-500"><div>{account.tradeEnabled ? "Trade-enabled key" : "Legacy/limited key"}</div><div className={`mt-0.5 text-[10px] ${account.withdrawalsEnabled ? "text-emerald-400" : "text-slate-600"}`}>{account.withdrawalsEnabled ? "Transfer to TrustPoint enabled" : "TrustPoint transfer permission off"}</div><div className="mt-1">{account.lastSyncedAt ? new Date(account.lastSyncedAt).toLocaleString() : "Not synced yet"}</div></td>
                       <td className="px-4 py-3"><button onClick={() => openAssistance(account)} disabled={assisting === assistId} className="rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs font-medium text-amber-300 hover:bg-amber-400/15 disabled:opacity-50">{assisting === assistId ? "Opening…" : "Open assistance"}</button><p className="mt-2 max-w-[190px] text-[10px] leading-4 text-slate-600">Creates a support case. Admin still cannot initiate a user&apos;s exchange transfer from this page.</p></td>
                     </tr>
