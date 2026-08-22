@@ -66,9 +66,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="mt-auto rounded-2xl bg-gradient-to-br from-accent/15 to-violet-500/10 p-4">
-            <p className="text-sm font-medium">Copy trading</p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">Follow the TrustPointFX strategy through its connected execution provider.</p>
-            <Link href="/copy-trading" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Open copy desk →</Link>
+            <p className="text-sm font-medium">Connected trading account</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">Link a read-only Bybit account to mirror real trading equity and open positions inside TrustPoint.</p>
+            <Link href="/bybit" className="mt-3 inline-flex text-xs font-semibold text-accent hover:underline">Manage Bybit connection →</Link>
           </div>
         </aside>
 
