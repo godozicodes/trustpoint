@@ -15,7 +15,8 @@ type Position = {
 
 type BybitAccount = {
   connected: boolean;
-  readOnly?: boolean;
+  tradeEnabled?: boolean;
+  withdrawalsEnabled?: boolean;
   apiKeyHint?: string;
   lastSyncedAt?: string;
   syncError?: string;
@@ -90,7 +91,7 @@ export default function BybitAccountPage() {
       if (!response.ok) throw new Error(body.error || "Could not connect Bybit");
       setApiKey("");
       setApiSecret("");
-      setMessage("Bybit connected. TrustPoint can now read your real Copy Trading Classic equity.");
+      setMessage("Bybit connected with trading permission. Withdrawals and wallet transfers remain disabled.");
       await loadAccount(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not connect Bybit");
@@ -133,7 +134,7 @@ export default function BybitAccountPage() {
               </div>
               <h1 className="mt-5 text-3xl font-semibold tracking-[-.035em] text-white sm:text-4xl">Your real copy-trading money, visible on TrustPoint.</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-400 sm:text-base">
-                Funds remain at Bybit, but TrustPoint reads Bybit&apos;s dedicated Copy Trading account data so the amount actually allocated to Copy Trading Classic can appear here as real equity.
+                Funds remain at Bybit. TrustPoint reads the real account and accepts a trading-enabled API key for the trading layer, while refusing withdrawal and wallet-transfer permissions.
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -151,22 +152,23 @@ export default function BybitAccountPage() {
             <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_.8fr]">
               <form onSubmit={connect} className="rounded-[2rem] border border-white/10 bg-[#0a1220] p-5 shadow-[0_30px_90px_rgba(0,0,0,.28)] sm:p-7">
                 <p className="text-xs font-semibold uppercase tracking-[.18em] text-blue-300">Connect Bybit</p>
-                <h2 className="mt-2 text-2xl font-semibold text-white">Link a read-only API key</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-500">TrustPoint rejects any Bybit key that is not marked Read-Only.</p>
+                <h2 className="mt-2 text-2xl font-semibold text-white">Link a trading-enabled API key</h2>
+                <p className="mt-2 text-sm leading-6 text-slate-500">Enable Spot or Contract trading plus account reading. Keep Withdraw and wallet-transfer permissions off.</p>
                 <div className="mt-6 space-y-4">
                   <div><label className="mb-1.5 block text-xs font-medium text-slate-400">API key</label><input value={apiKey} onChange={(event) => setApiKey(event.target.value)} autoComplete="off" required className="w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-blue-400/60" placeholder="Paste your Bybit API key" /></div>
                   <div><label className="mb-1.5 block text-xs font-medium text-slate-400">API secret</label><input type="password" value={apiSecret} onChange={(event) => setApiSecret(event.target.value)} autoComplete="new-password" required className="w-full rounded-xl border border-white/10 bg-black/25 px-4 py-3 text-sm text-white outline-none transition focus:border-blue-400/60" placeholder="Paste the API secret once" /></div>
                 </div>
-                <button disabled={connecting || !apiKey || !apiSecret} className="mt-6 w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-500 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_14px_36px_rgba(37,99,235,.25)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">{connecting ? "Verifying securely…" : "Connect trading account"}</button>
+                <button disabled={connecting || !apiKey || !apiSecret} className="mt-6 w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-500 px-4 py-3.5 text-sm font-semibold text-white shadow-[0_14px_36px_rgba(37,99,235,.25)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50">{connecting ? "Verifying trading key…" : "Connect trading account"}</button>
                 <p className="mt-3 text-center text-[11px] leading-5 text-slate-600">The key and secret are encrypted server-side and never returned to the browser.</p>
               </form>
 
               <div className="rounded-[2rem] border border-amber-300/10 bg-[radial-gradient(circle_at_90%_10%,rgba(245,158,11,.10),transparent_17rem),#09111d] p-5 sm:p-7">
                 <p className="text-xs font-semibold uppercase tracking-[.18em] text-amber-300">Before connecting</p>
-                <h2 className="mt-2 text-2xl font-semibold text-white">Read access only.</h2>
+                <h2 className="mt-2 text-2xl font-semibold text-white">Trade yes. Withdraw no.</h2>
                 <div className="mt-5 space-y-4 text-sm leading-6 text-slate-400">
                   <p>Create the key from the normal Bybit account that will follow traders, not the TrustPointFX Master Trader subaccount.</p>
-                  <p>Set it to <strong className="font-semibold text-white">Read-Only</strong>. TrustPoint will refuse a read/write key.</p>
+                  <p>Set the key to <strong className="font-semibold text-white">Read-Write</strong> and enable the Spot or Contract trading permission you want TrustPoint to use.</p>
+                  <p>Do <strong className="font-semibold text-white">not</strong> enable Withdraw, Account Transfer, or Subaccount Transfer permissions. TrustPoint rejects those permissions.</p>
                   <p>After you start copying on Bybit, press Sync here. Bybit&apos;s Asset Overview can report the dedicated <strong className="font-semibold text-white">Copy Trading Classic</strong> equity.</p>
                 </div>
                 <a href="https://www.bybit.com/app/user/api-management" target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/8">Open Bybit API Management ↗</a>
@@ -199,7 +201,7 @@ export default function BybitAccountPage() {
                 </div>
 
                 <div className="overflow-hidden rounded-[1.75rem] border border-white/8 bg-[#0a1220]">
-                  <div className="flex items-center justify-between border-b border-white/8 px-5 py-4"><div><h2 className="font-semibold text-white">API-visible USDT positions</h2><p className="mt-1 text-xs text-slate-500">Positions returned by Bybit&apos;s standard position endpoint</p></div><span className="rounded-full border border-blue-400/15 bg-blue-400/8 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[.12em] text-blue-300">Read only</span></div>
+                  <div className="flex items-center justify-between border-b border-white/8 px-5 py-4"><div><h2 className="font-semibold text-white">API-visible USDT positions</h2><p className="mt-1 text-xs text-slate-500">Positions returned by Bybit&apos;s standard position endpoint</p></div><span className="rounded-full border border-emerald-400/15 bg-emerald-400/8 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[.12em] text-emerald-300">Trade enabled</span></div>
                   <div className="overflow-x-auto">
                     <table className="w-full min-w-[620px] text-left text-sm">
                       <thead className="border-b border-white/7 text-[10px] uppercase tracking-[.12em] text-slate-600"><tr><th className="px-5 py-3 font-medium">Symbol</th><th className="px-4 py-3 font-medium">Side</th><th className="px-4 py-3 font-medium">Size</th><th className="px-4 py-3 font-medium">Entry</th><th className="px-4 py-3 font-medium">Mark</th><th className="px-4 py-3 font-medium">P/L</th></tr></thead>
@@ -213,7 +215,7 @@ export default function BybitAccountPage() {
               </section>
 
               <section className="mt-6 flex flex-col justify-between gap-4 rounded-2xl border border-white/8 bg-white/[.025] p-5 sm:flex-row sm:items-center">
-                <div><p className="text-sm font-medium text-slate-200">Connected with {data?.apiKeyHint || "read-only API"}</p><p className="mt-1 text-xs text-slate-600">Last synced {data?.lastSyncedAt ? new Date(data.lastSyncedAt).toLocaleString() : "just now"}. This connection cannot place orders or withdraw funds.</p></div>
+                <div><p className="text-sm font-medium text-slate-200">Connected with {data?.apiKeyHint || "Bybit API"}</p><p className="mt-1 text-xs text-slate-600">Last synced {data?.lastSyncedAt ? new Date(data.lastSyncedAt).toLocaleString() : "just now"}. Trading permission is accepted; external withdrawals and wallet transfers remain blocked by connection policy.</p></div>
                 <button onClick={disconnect} disabled={disconnecting} className="rounded-xl border border-red-400/15 bg-red-400/10 px-4 py-2.5 text-sm font-semibold text-red-300 transition hover:bg-red-400/15 disabled:opacity-50">{disconnecting ? "Disconnecting…" : "Disconnect Bybit"}</button>
               </section>
             </>
