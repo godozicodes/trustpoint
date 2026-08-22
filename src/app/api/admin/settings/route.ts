@@ -8,6 +8,9 @@ const allowedKeys = new Set([
   "support_telegram",
   "maintenance_mode",
   "min_trade_amount",
+  "copy_trading_master_name",
+  "copy_trading_bybit_url",
+  "copy_trading_enabled",
 ]);
 
 export async function GET(req: NextRequest) {
