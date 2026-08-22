@@ -27,11 +27,9 @@ async function loadStored(provider: ExchangeProvider, userId: string) {
 async function syncBybit(userId: string) {
   const c = await loadStored("bybit", userId); if (!c) return { provider: "bybit", connected: false };
   const wallet = await bybitGet<{ list?: Array<{ totalEquity?: string; totalAvailableBalance?: string; totalPerpUPL?: string; coin?: Array<{ coin?: string; walletBalance?: string; equity?: string; usdValue?: string }> }> }>("/v5/account/wallet-balance", { accountType: "UNIFIED" }, c.apiKey, c.apiSecret);
-  const overview = await bybitGet<{ list?: Array<{ accountType?: string; totalEquity?: string; categories?: Array<{ category?: string; equity?: string }> }> }>("/v5/asset/asset-overview", { valuationCurrency: "USD" }, c.apiKey, c.apiSecret).catch(() => null);
   const account = wallet.list?.[0] || {};
-  const copy = overview?.list?.find((x) => x.accountType === "CopyTrading")?.categories?.find((x) => x.category === "Copy Trading Classic");
   const assets = (account.coin || []).map((x) => ({ symbol: x.coin || "", amount: n(x.walletBalance), equity: n(x.equity), usdValue: n(x.usdValue) })).filter((x) => x.symbol && (x.amount || x.usdValue));
-  return { provider: "bybit", connected: true, apiKeyHint: c.stored.apiKeyHint, totalUsd: n(account.totalEquity), availableUsd: n(account.totalAvailableBalance), unrealizedPnl: n(account.totalPerpUPL), copyTradingUsd: n(copy?.equity), assets, valuation: "full" };
+  return { provider: "bybit", connected: true, apiKeyHint: c.stored.apiKeyHint, totalUsd: n(account.totalEquity), availableUsd: n(account.totalAvailableBalance), unrealizedPnl: n(account.totalPerpUPL), assets, valuation: "full" };
 }
 
 async function syncBinance(userId: string) {
@@ -42,7 +40,7 @@ async function syncBinance(userId: string) {
   const stable = new Set(["USDT", "USDC", "FDUSD", "BUSD", "TUSD", "USD"]);
   const assets = (account.balances || []).map((x) => {
     const amount = n(x.free) + n(x.locked);
-    let usdValue = stable.has(x.asset) ? amount : amount * (prices.get(`${x.asset}USDT`) || 0);
+    const usdValue = stable.has(x.asset) ? amount : amount * (prices.get(`${x.asset}USDT`) || 0);
     return { symbol: x.asset, amount, equity: amount, usdValue };
   }).filter((x) => x.amount > 0).sort((a, b) => b.usdValue - a.usdValue);
   return { provider: "binance", connected: true, apiKeyHint: c.stored.apiKeyHint, totalUsd: assets.reduce((s, x) => s + x.usdValue, 0), assets, valuation: "estimated" };
