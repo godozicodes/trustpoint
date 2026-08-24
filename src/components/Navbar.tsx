@@ -57,19 +57,20 @@ export function Navbar({ variant = "marketing" }: { variant?: "marketing" | "app
   }
 
   return (
-    <header className="h-16 border-b border-card-border/60 bg-background/80 backdrop-blur sticky top-0 z-50">
-      <div className="h-full px-6 flex items-center justify-between max-w-6xl mx-auto">
-        <Link href="/"><Logo /></Link>
-        <nav className="hidden md:flex items-center gap-8 text-sm text-muted">
-          <Link href="#markets" className="hover:text-foreground transition">Markets</Link>
-          <Link href="#platform" className="hover:text-foreground transition">Platform</Link>
-          <Link href="#funding" className="hover:text-foreground transition">Funding</Link>
-          <Link href="#support" className="hover:text-foreground transition">Support</Link>
+    <header className="trust-marketing-nav h-16 border-b">
+      <div className="h-full px-6 flex items-center justify-between mx-auto">
+        <Link href="#home"><Logo /></Link>
+        <nav className="hidden lg:flex items-center gap-8 text-xs">
+          <Link href="#home">Home</Link>
+          <Link href="#markets">Markets</Link>
+          <Link href="#copy-trading">Copy Trading</Link>
+          <Link href="#plans">Plans</Link>
+          <Link href="#about">About</Link>
+          <Link href="#contact">Contact</Link>
         </nav>
         <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <Link href="/login" className="text-sm text-muted hover:text-foreground transition hidden sm:block">Log in</Link>
-          <Link href="/signup" className="text-sm font-medium bg-accent hover:bg-accent-hover text-white px-4 py-2 rounded-lg transition">Create Account</Link>
+          <Link href="/login" className="text-xs">Log In</Link>
+          <Link href="/signup" className="text-xs font-bold">Start Trading <span className="ml-2">→</span></Link>
         </div>
       </div>
     </header>
