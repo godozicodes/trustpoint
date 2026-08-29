@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { withdrawalMethods } from "../src/lib/withdrawal-methods";
 
 const prisma = new PrismaClient();
 
@@ -46,23 +47,27 @@ async function main() {
   }
   console.log("Deposit methods seeded (addresses empty — set in Admin Panel)");
 
-  // Withdrawal methods
-  const wMethods = [
-    { name: "Bitcoin", slug: "btc", network: "Bitcoin", symbol: "BTC", minAmount: 50, fee: 5, processingTime: "24-48 hours" },
-    { name: "USDT (TRC20)", slug: "usdt-trc20", network: "TRC20", symbol: "USDT", minAmount: 20, fee: 2, processingTime: "1-6 hours" },
-    { name: "USDT (ERC20)", slug: "usdt-erc20", network: "ERC20", symbol: "USDT", minAmount: 30, fee: 8, processingTime: "6-24 hours" },
-    { name: "Ethereum", slug: "eth", network: "Ethereum", symbol: "ETH", minAmount: 40, fee: 5, processingTime: "6-24 hours" },
-    { name: "Solana", slug: "sol", network: "Solana", symbol: "SOL", minAmount: 15, fee: 1, processingTime: "1-4 hours" },
-  ];
-
-  for (const m of wMethods) {
+  // International payment and cryptocurrency withdrawal methods.
+  // Existing rows keep admin-configured limits/fees; only missing methods are created.
+  for (const method of withdrawalMethods) {
     await prisma.withdrawalMethod.upsert({
-      where: { slug: m.slug },
+      where: { slug: method.slug },
       update: {},
-      create: { ...m, isEnabled: true, feeType: "fixed", sortOrder: 0 },
+      create: {
+        name: method.name,
+        slug: method.slug,
+        network: method.network,
+        symbol: method.symbol,
+        minAmount: method.minAmount,
+        fee: method.fee,
+        processingTime: method.processingTime,
+        sortOrder: method.sortOrder,
+        isEnabled: true,
+        feeType: "fixed",
+      },
     });
   }
-  console.log("Withdrawal methods seeded");
+  console.log("International and cryptocurrency withdrawal methods seeded");
 
   // Platform settings
   const settings = [

@@ -12,6 +12,11 @@ type Method = {
   fee: number;
   feeType: string;
   processingTime: string;
+  kind: "crypto" | "payment" | "bank";
+  destinationLabel: string;
+  destinationPlaceholder: string;
+  memoLabel: string | null;
+  memoRequired: boolean;
 };
 
 type Withdrawal = {
@@ -34,6 +39,7 @@ export default function WithdrawPage() {
   const [methodId, setMethodId] = useState("");
   const [amount, setAmount] = useState("");
   const [destination, setDestination] = useState("");
+  const [memo, setMemo] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -75,7 +81,7 @@ export default function WithdrawPage() {
       const res = await fetch("/api/withdrawals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ methodId, amount: Number(amount), destination }),
+        body: JSON.stringify({ methodId, amount: Number(amount), destination, memo }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -84,6 +90,7 @@ export default function WithdrawPage() {
       }
       setAmount("");
       setDestination("");
+      setMemo("");
       setMessage("Withdrawal request submitted for review.");
       await load();
     } catch {
@@ -114,15 +121,24 @@ export default function WithdrawPage() {
               <select
                 required
                 value={methodId}
-                onChange={(event) => setMethodId(event.target.value)}
+                onChange={(event) => {
+                  setMethodId(event.target.value);
+                  setDestination("");
+                  setMemo("");
+                }}
                 className="w-full bg-background border border-card-border rounded-xl px-4 py-3 text-sm"
               >
-                <option value="">Select method</option>
-                {methods.map((method) => (
-                  <option key={method.id} value={method.id}>
-                    {method.name}{method.network ? ` — ${method.network}` : ""}
-                  </option>
-                ))}
+                <option value="">Select withdrawal method</option>
+                <optgroup label="Payment apps & international transfer">
+                  {methods.filter((method) => method.kind !== "crypto").map((method) => (
+                    <option key={method.id} value={method.id}>{method.name}{method.network ? ` — ${method.network}` : ""}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Cryptocurrency">
+                  {methods.filter((method) => method.kind === "crypto").map((method) => (
+                    <option key={method.id} value={method.id}>{method.name} — {method.network}</option>
+                  ))}
+                </optgroup>
               </select>
             </div>
 
@@ -147,16 +163,30 @@ export default function WithdrawPage() {
             </div>
 
             <div>
-              <label className="block text-sm text-muted mb-1.5">Destination address</label>
+              <label className="block text-sm text-muted mb-1.5">{selected?.destinationLabel || "Destination details"}</label>
               <textarea
                 required
                 value={destination}
                 onChange={(event) => setDestination(event.target.value)}
                 rows={3}
-                placeholder="Enter the destination wallet or payment details"
+                placeholder={selected?.destinationPlaceholder || "Select a withdrawal method first"}
                 className="w-full bg-background border border-card-border rounded-xl px-4 py-3 text-sm resize-none"
               />
             </div>
+
+            {selected?.kind === "crypto" && (
+              <div>
+                <label className="block text-sm text-muted mb-1.5">{selected.memoLabel}</label>
+                <input
+                  required={selected.memoRequired}
+                  value={memo}
+                  onChange={(event) => setMemo(event.target.value)}
+                  placeholder={selected.memoRequired ? "Required for this network" : "Leave blank if your wallet does not require one"}
+                  className="w-full bg-background border border-card-border rounded-xl px-4 py-3 text-sm"
+                />
+                <p className="text-xs text-amber-500 mt-1.5">Use only the selected network. A wrong network or memo/tag can permanently lose funds.</p>
+              </div>
+            )}
 
             <button
               disabled={submitting || balance <= 0}
@@ -198,3 +228,4 @@ export default function WithdrawPage() {
     </AppShell>
   );
 }
+
