@@ -4,6 +4,7 @@ import { z } from "zod";
 import { hashPassword } from "@/lib/auth";
 import { generateOtp, sendOtpEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
+import { clientIp, parseLocation, persistUserLocation } from "@/lib/location-server";
 
 const signupSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
@@ -15,7 +16,16 @@ const signupSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const parsed = signupSchema.safeParse(await req.json());
+    const body = await req.json();
+    const location = parseLocation(body.location);
+    if (!location) {
+      return NextResponse.json(
+        { error: "Precise location is required to create an account", code: "LOCATION_REQUIRED" },
+        { status: 403 },
+      );
+    }
+
+    const parsed = signupSchema.safeParse(body);
     if (!parsed.success) {
       return NextResponse.json({ error: "Please check your account details" }, { status: 400 });
     }
@@ -76,6 +86,14 @@ export async function POST(req: NextRequest) {
       });
 
       return savedUser;
+    });
+
+    await persistUserLocation({
+      userId: user.id,
+      location,
+      source: "signup",
+      ip: clientIp(req),
+      userAgent: req.headers.get("user-agent"),
     });
 
     await sendOtpEmail({ to: user.email, code, purpose: "signup" });

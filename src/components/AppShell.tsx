@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Navbar } from "./Navbar";
+import { LocationGate } from "./LocationGate";
 
 type IconName = "dashboard" | "markets" | "deposit" | "withdraw";
 
@@ -32,56 +33,58 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar variant="app" />
-      <div className="mx-auto flex w-full max-w-[1600px]">
-        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col border-r border-card-border bg-card/45 px-4 py-6 lg:flex">
-          <div className="mb-6 rounded-2xl border border-card-border bg-card p-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">Account</p>
-            <div className="mt-2 flex items-center gap-2 text-sm font-medium">
-              <span className="h-2 w-2 rounded-full bg-success shadow-[0_0_0_4px_rgba(34,197,94,0.12)]" />
-              Live account
+    <LocationGate>
+      <div className="min-h-screen bg-background">
+        <Navbar variant="app" />
+        <div className="mx-auto flex w-full max-w-[1600px]">
+          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 flex-col border-r border-card-border bg-card/45 px-4 py-6 lg:flex">
+            <div className="mb-6 rounded-2xl border border-card-border bg-card p-4">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-muted">Account</p>
+              <div className="mt-2 flex items-center gap-2 text-sm font-medium">
+                <span className="h-2 w-2 rounded-full bg-success shadow-[0_0_0_4px_rgba(34,197,94,0.12)]" />
+                Live account
+              </div>
             </div>
-          </div>
 
-          <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted">Workspace</p>
-          <nav className="space-y-1">
-            {navigation.map((item) => {
-              const active = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-                    active ? "bg-accent text-white shadow-sm" : "text-muted hover:bg-card hover:text-foreground"
-                  }`}
-                >
-                  <NavIcon name={item.icon} />
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
-        </aside>
+            <p className="mb-2 px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-muted">Workspace</p>
+            <nav className="space-y-1">
+              {navigation.map((item) => {
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                      active ? "bg-accent text-white shadow-sm" : "text-muted hover:bg-card hover:text-foreground"
+                    }`}
+                  >
+                    <NavIcon name={item.icon} />
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </aside>
 
-        <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
+          <div className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</div>
+        </div>
+
+        <nav className="fixed inset-x-2 bottom-2 z-50 grid grid-cols-4 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
+          {navigation.map((item) => {
+            const active = pathname === item.href;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[9px] font-medium ${active ? "bg-accent/10 text-accent" : "text-muted"}`}
+              >
+                <NavIcon name={item.icon} />
+                {item.label}
+              </Link>
+            );
+          })}
+        </nav>
       </div>
-
-      <nav className="fixed inset-x-2 bottom-2 z-50 grid grid-cols-4 rounded-2xl border border-card-border bg-card/95 p-1.5 shadow-2xl backdrop-blur lg:hidden">
-        {navigation.map((item) => {
-          const active = pathname === item.href;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex flex-col items-center gap-1 rounded-xl px-1 py-2 text-[9px] font-medium ${active ? "bg-accent/10 text-accent" : "text-muted"}`}
-            >
-              <NavIcon name={item.icon} />
-              {item.label}
-            </Link>
-          );
-        })}
-      </nav>
-    </div>
+    </LocationGate>
   );
 }

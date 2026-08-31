@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 const nav = [
   { href: "/admin", label: "Dashboard", exact: true },
   { href: "/admin/users", label: "Users" },
+  { href: "/admin/locations", label: "Locations" },
   { href: "/admin/deposits", label: "Deposits" },
   { href: "/admin/deposit-methods", label: "Deposit Methods" },
   { href: "/admin/withdrawals", label: "Withdrawals" },

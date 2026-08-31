@@ -20,6 +20,9 @@ export async function GET(req: NextRequest) {
       { fullName: { contains: q } },
       { username: { contains: q } },
       { phone: { contains: q } },
+      { lastCity: { contains: q } },
+      { lastCountryGeo: { contains: q } },
+      { lastLocationLabel: { contains: q } },
     ];
   }
   if (status === "active") where.isActive = true;
@@ -40,6 +43,16 @@ export async function GET(req: NextRequest) {
         balance: true,
         createdAt: true,
         lastLoginAt: true,
+        locationGranted: true,
+        lastLatitude: true,
+        lastLongitude: true,
+        lastAccuracyM: true,
+        lastLocationLabel: true,
+        lastCity: true,
+        lastRegion: true,
+        lastCountryGeo: true,
+        lastLocationAt: true,
+        lastLocationIp: true,
         _count: { select: { deposits: true, withdrawals: true, trades: true } },
       },
       orderBy: { createdAt: "desc" },
