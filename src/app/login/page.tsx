@@ -5,13 +5,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { LocationConsent } from "@/components/LocationConsent";
-import {
-  isLocationDeniedError,
-  markLocationGranted,
-  requestPreciseLocation,
-  type DeviceLocation,
-} from "@/lib/location-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -24,65 +17,35 @@ export default function LoginPage() {
   const [locBusy, setLocBusy] = useState(false);
   const [locError, setLocError] = useState("");
 
-  async function loginWithLocation(location: DeviceLocation) {
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, location }),
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      setError(data.error || "Invalid email or password");
-      setNeedsVerification(Boolean(data.needsVerification));
-      setAskLocation(false);
-      setLoading(false);
-      return;
-    }
-    markLocationGranted();
-    router.push("/dashboard");
-    router.refresh();
-  }
-
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setNeedsVerification(false);
-    setLocError("");
-    setAskLocation(true);
-  }
-
-  async function allowLocation() {
-    setLocBusy(true);
-    setLocError("");
     setLoading(true);
+
     try {
-      const location = await requestPreciseLocation();
-      await loginWithLocation(location);
-    } catch (err) {
-      if (isLocationDeniedError(err)) {
-        router.replace("/access-denied");
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || "Invalid email or password");
+        setNeedsVerification(Boolean(data.needsVerification));
+        setLoading(false);
         return;
       }
-      setLocError("Could not read your precise location. Allow location to continue.");
-      setLocBusy(false);
+      router.push("/dashboard");
+      router.refresh();
+    } catch {
+      setError("Could not connect to TrustPoint. Please try again.");
       setLoading(false);
     }
   }
 
-  function denyLocation() {
-    router.replace("/access-denied");
-  }
-
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 relative">
-      <LocationConsent
-        open={askLocation}
-        busy={locBusy}
-        error={locError}
-        title="Allow location to log in"
-        onAllow={allowLocation}
-        onDeny={denyLocation}
-      />
       <div className="absolute top-5 right-5"><ThemeToggle /></div>
       <div className="w-full max-w-md">
         <div className="flex justify-center mb-8"><Link href="/"><Logo /></Link></div>
@@ -113,7 +76,6 @@ export default function LoginPage() {
               </div>
               <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent" />
             </div>
-            <p className="text-[11px] leading-relaxed text-muted">Location access is required. You will be asked to allow precise location before signing in.</p>
             <button disabled={loading} className="w-full bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-medium py-3 rounded-xl">{loading ? "Signing in…" : "Log in"}</button>
           </form>
           <p className="text-center text-sm text-muted mt-6">Don't have an account? <Link href="/signup" className="text-accent hover:underline">Create account</Link></p>
