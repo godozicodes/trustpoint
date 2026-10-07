@@ -62,14 +62,6 @@ export default function SignupPage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10 relative">
-      <LocationConsent
-        open={askLocation}
-        busy={locBusy}
-        error={locError}
-        title="Allow location to create your account"
-        onAllow={allowLocation}
-        onDeny={denyLocation}
-      />
       <div className="absolute top-5 right-5"><ThemeToggle /></div>
       <div className="w-full max-w-md">
         <div className="flex justify-center mb-7"><Link href="/"><Logo /></Link></div>
