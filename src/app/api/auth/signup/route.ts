@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { hashPassword } from "@/lib/auth";
+import { createUserToken, hashPassword } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const signupSchema = z.object({
@@ -55,10 +55,19 @@ export async function POST(req: NextRequest) {
           },
         });
 
-    return NextResponse.json(
+    const token = await createUserToken({ id: user.id, email: user.email });
+    const res = NextResponse.json(
       { success: true, email: user.email, message: "Account created successfully" },
       { status: 201 }
     );
+    res.cookies.set("tp_user_token", token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 7,
+    });
+    return res;
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
       return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });

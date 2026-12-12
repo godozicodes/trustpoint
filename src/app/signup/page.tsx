@@ -52,7 +52,8 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      router.push("/login?registered=1");
+      router.push("/dashboard");
+      router.refresh();
     } catch {
       setError("Could not connect to TrustPoint. Please try again.");
       setLoading(false);
@@ -66,7 +67,7 @@ export default function SignupPage() {
         <div className="flex justify-center mb-7"><Link href="/"><Logo /></Link></div>
         <div className="bg-card border border-card-border rounded-2xl p-7 shadow-xl shadow-black/5">
           <h1 className="text-2xl font-semibold text-center mb-1">Create your account</h1>
-          <p className="text-muted text-sm text-center mb-6">Create your TrustPoint account.</p>
+          <p className="text-muted text-sm text-center mb-6">Create your TrustPoint account. No email code.</p>
           {error && <div className="mb-4 text-sm text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{error}</div>}
           <form onSubmit={submit} className="space-y-3.5">
             {([["fullName", "Full name", "text"], ["email", "Email address", "email"], ["phone", "Phone number", "tel"]] as const).map(([name, label, type]) => (
