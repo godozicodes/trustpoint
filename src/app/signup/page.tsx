@@ -52,8 +52,7 @@ export default function SignupPage() {
         setLoading(false);
         return;
       }
-      const verificationEmail = data.email || form.email.trim().toLowerCase();
-      router.push(`/verify-email?email=${encodeURIComponent(verificationEmail)}`);
+      router.push("/login?registered=1");
     } catch {
       setError("Could not connect to TrustPoint. Please try again.");
       setLoading(false);
@@ -67,11 +66,11 @@ export default function SignupPage() {
         <div className="flex justify-center mb-7"><Link href="/"><Logo /></Link></div>
         <div className="bg-card border border-card-border rounded-2xl p-7 shadow-xl shadow-black/5">
           <h1 className="text-2xl font-semibold text-center mb-1">Create your account</h1>
-          <p className="text-muted text-sm text-center mb-6">Create your secure TrustPoint account.</p>
+          <p className="text-muted text-sm text-center mb-6">Create your TrustPoint account.</p>
           {error && <div className="mb-4 text-sm text-red-500 bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">{error}</div>}
           <form onSubmit={submit} className="space-y-3.5">
-            {[["fullName", "Full name", "text"], ["email", "Email address", "email"], ["phone", "Phone number", "tel"]].map(([name, label, type]) => (
-              <div key={name}><label className="block text-xs text-muted mb-1.5">{label}</label><input required name={name} type={type} value={form[name as keyof typeof form]} onChange={change} className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent" /></div>
+            {([["fullName", "Full name", "text"], ["email", "Email address", "email"], ["phone", "Phone number", "tel"]] as const).map(([name, label, type]) => (
+              <div key={name}><label className="block text-xs text-muted mb-1.5">{label}</label><input required name={name} type={type} value={form[name]} onChange={change} className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent" /></div>
             ))}
             <div><label className="block text-xs text-muted mb-1.5">Country</label><select required name="country" value={form.country} onChange={change} className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent"><option value="" disabled>Select your country</option>{countries.map((country) => <option key={country} value={country}>{country}</option>)}</select></div>
             <div className="grid grid-cols-2 gap-3">
@@ -79,7 +78,7 @@ export default function SignupPage() {
               <div><label className="block text-xs text-muted mb-1.5">Confirm password</label><input required name="confirm" type="password" value={form.confirm} onChange={change} className="w-full bg-background border border-card-border rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-accent" /></div>
             </div>
             <label className="flex items-start gap-2.5 text-xs text-muted"><input type="checkbox" required className="mt-1" />I agree to the Terms of Service and Privacy Policy.</label>
-            <button disabled={loading} className="w-full bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-medium py-3 rounded-xl">{loading ? "Sending verification code…" : "Create account"}</button>
+            <button disabled={loading} className="w-full bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-medium py-3 rounded-xl">{loading ? "Creating account…" : "Create account"}</button>
           </form>
           <p className="text-center text-sm text-muted mt-5">Already have an account? <Link href="/login" className="text-accent hover:underline">Log in</Link></p>
         </div>
