@@ -2,7 +2,6 @@ import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { hashPassword } from "@/lib/auth";
-import { generateOtp, sendOtpEmail } from "@/lib/email";
 import { prisma } from "@/lib/prisma";
 
 const signupSchema = z.object({
@@ -30,59 +29,34 @@ export async function POST(req: NextRequest) {
     }
 
     const passwordHash = await hashPassword(data.password);
-    const code = generateOtp();
-    const codeHash = await hashPassword(code);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
-
-    const user = await prisma.$transaction(async (tx) => {
-      const savedUser = existing
-        ? await tx.user.update({
-            where: { id: existing.id },
-            data: {
-              fullName: data.fullName,
-              phone: data.phone,
-              country: data.country,
-              passwordHash,
-              isVerified: false,
-              emailVerified: false,
-              isActive: true,
-            },
-          })
-        : await tx.user.create({
-            data: {
-              fullName: data.fullName,
-              email,
-              phone: data.phone,
-              country: data.country,
-              passwordHash,
-              isVerified: false,
-              emailVerified: false,
-              isActive: true,
-            },
-          });
-
-      await tx.otpCode.updateMany({
-        where: { email, purpose: "signup", used: false },
-        data: { used: true },
-      });
-
-      await tx.otpCode.create({
-        data: {
-          userId: savedUser.id,
-          email,
-          code: codeHash,
-          purpose: "signup",
-          expiresAt,
-        },
-      });
-
-      return savedUser;
-    });
-
-    await sendOtpEmail({ to: user.email, code, purpose: "signup" });
+    const user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: {
+            fullName: data.fullName,
+            phone: data.phone,
+            country: data.country,
+            passwordHash,
+            isVerified: true,
+            emailVerified: true,
+            isActive: true,
+          },
+        })
+      : await prisma.user.create({
+          data: {
+            fullName: data.fullName,
+            email,
+            phone: data.phone,
+            country: data.country,
+            passwordHash,
+            isVerified: true,
+            emailVerified: true,
+            isActive: true,
+          },
+        });
 
     return NextResponse.json(
-      { success: true, needsVerification: true, email: user.email, message: "Verification code sent" },
+      { success: true, email: user.email, message: "Account created successfully" },
       { status: 201 }
     );
   } catch (error) {
@@ -90,6 +64,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "An account with this email already exists" }, { status: 409 });
     }
     console.error("Signup error:", error);
-    return NextResponse.json({ error: "Could not create account or send verification code" }, { status: 500 });
+    return NextResponse.json({ error: "Could not create account" }, { status: 500 });
   }
 }
